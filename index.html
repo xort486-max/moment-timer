@@ -170,6 +170,25 @@
   .vol span{font-size:11px;color:var(--dim2);font-variant-numeric:tabular-nums;width:30px;text-align:right}
 
   /* ── today ── */
+  /* 연속 집중 배지 — 오늘 세션을 채우면 불이 붙고, 하루를 건너뛰면 흐려진다 */
+  .streak{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;margin:0 0 12px;
+    background:linear-gradient(135deg,rgba(255,176,102,.16),rgba(255,255,255,.04));
+    border:1px solid rgba(255,176,102,.24)}
+  .streak .fl{font-size:18px;line-height:1;filter:saturate(1.15)}
+  .streak.off{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.09)}
+  .streak.off .fl{opacity:.42;filter:grayscale(1)}
+  .streak .stx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .streak .stx b{font-size:13px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .streak .stx span{font-size:10.5px;color:var(--dim2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .streak .dots{display:flex;gap:4px;flex:none;align-items:center}
+  .streak .dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.14);display:block}
+  .streak .dots i.on{background:#ffb066;box-shadow:0 0 0 1px rgba(255,176,102,.35)}
+  .streak .dots i.today{outline:1.5px solid rgba(255,255,255,.55);outline-offset:2px}
+  body.light .streak{background:linear-gradient(135deg,rgba(240,180,138,.30),rgba(255,255,255,.58));border-color:rgba(194,118,74,.28)}
+  body.light .streak.off{background:rgba(255,255,255,.62);border-color:rgba(40,40,60,.11)}
+  body.light .streak .dots i{background:rgba(43,42,51,.16)}
+  body.light .streak .dots i.on{background:#c2764a;box-shadow:0 0 0 1px rgba(194,118,74,.30)}
+  body.light .streak .dots i.today{outline-color:rgba(43,42,51,.5)}
   .total{display:flex;align-items:baseline;gap:8px;margin:2px 0 12px}
   .total b{font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
   .total small{font-size:11.5px;color:var(--dim2);font-weight:600}
@@ -370,6 +389,11 @@
 
       <section class="panel" aria-label="오늘 기록">
         <div class="rowlabel" style="margin-top:0">오늘의 집중</div>
+        <div class="streak off" id="streakBox" role="status" aria-live="polite" aria-label="연속 집중 일수">
+          <span class="fl" aria-hidden="true">🔥</span>
+          <span class="stx"><b id="streakDays">연속 0일</b><span id="streakMsg">오늘 한 세션을 채우면 연속 1일째</span></span>
+          <span class="dots" id="streakDots" aria-hidden="true"></span>
+        </div>
         <div class="total"><b id="todayTotal">0분</b><small id="todayCount">세션 0개</small></div>
         <div class="slist" id="sessionList"></div>
       </section>
@@ -378,7 +402,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.3 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    프로토타입 v0.4 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
 </div>
@@ -474,6 +498,15 @@ function fmtDateKo(d){
 }
 function clockHM(d){
   return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+// 날짜키를 일 단위로 이동 · 두 날짜키의 날짜 차이 (연속 일수 계산용)
+function shiftDayKey(base, delta){
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + delta);
+  return todayKey(d);
+}
+function keyDiffDays(a, b){
+  const pa = new Date(a + 'T00:00:00'), pb = new Date(b + 'T00:00:00');
+  return Math.round((pb - pa) / 86400000);
 }
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1153,18 +1186,90 @@ function finishTimer(manual){
 }
 
 /* ── 7. 오늘 기록 렌더 ─────────────────────────────────── */
+
+/* 연속 집중 일수(streak)
+   - 날짜별로 한 번이라도 세션을 기록한 날을 "공부한 날"로 센다.
+   - 현재 연속: 오늘 했으면 오늘부터, 아직 안 했으면 어제부터 거슬러 올라간다
+     (오늘 아직 안 했다고 어제까지의 연속이 끊긴 것으로 보이지 않게).
+   - 최고 연속·누적 일수는 저장된 기록 전체에서 계산한다. */
+function studiedDays(sessions){
+  const days = {};
+  (sessions || []).forEach((s) => {
+    if(!s || !s.date || typeof s.ms !== 'number' || s.ms <= 0) return;
+    days[s.date] = (days[s.date] || 0) + s.ms;
+  });
+  return days;
+}
+
+function streakInfo(sessions, now){
+  const d = now || new Date();
+  const days = studiedDays(sessions);
+  const keys = Object.keys(days).sort();
+  const today = todayKey(d);
+  const todayDone = !!days[today];
+  let current = 0;
+  if(todayDone || days[shiftDayKey(d, -1)]){
+    let i = todayDone ? 0 : 1;
+    while(days[shiftDayKey(d, -i)]){
+      current++;
+      i++;
+      if(i > 3700) break;   // 안전장치(비정상 데이터)
+    }
+  }
+  let best = 0, run = 0, prev = null;
+  keys.forEach((k) => {
+    run = (prev && keyDiffDays(prev, k) === 1) ? run + 1 : 1;
+    if(run > best) best = run;
+    prev = k;
+  });
+  if(current > best) best = current;
+  return { current: current, best: best, totalDays: keys.length, todayDone: todayDone };
+}
+
+function streakLine(info){
+  if(!info || info.current === 0) return '오늘 한 세션을 채우면 연속 1일째';
+  if(!info.todayDone) return '오늘 채우면 ' + (info.current + 1) + '일째';
+  if(info.current === 1) return '오늘 시작했어요 · 내일 이어가면 2일';
+  if(info.current >= info.best) return '최고 기록이에요 · 내일 이어가면 ' + (info.current + 1) + '일';
+  return '최고 ' + info.best + '일 · 오늘도 채웠어요';
+}
+
+function renderStreak(now){
+  const d = now || new Date();
+  const db = DB.load();
+  const info = streakInfo(db.sessions, d);
+  const box = $('streakBox');
+  if(info.current > 0){ box.classList.remove('off'); } else { box.classList.add('off'); }
+  $('streakDays').textContent = '연속 ' + info.current + '일';
+  $('streakMsg').textContent = streakLine(info);
+  box.setAttribute('aria-label', '연속 집중 ' + info.current + '일 · 최고 ' + info.best + '일 · 누적 ' + info.totalDays + '일');
+
+  const days = studiedDays(db.sessions);
+  const dots = $('streakDots');
+  dots.innerHTML = '';
+  for(let i = 6; i >= 0; i--){
+    const el = document.createElement('i');
+    const on = !!days[shiftDayKey(d, -i)];
+    el.className = on ? 'on' : '';
+    if(i === 0) el.className = (el.className ? el.className + ' ' : '') + 'today';
+    el.title = shiftDayKey(d, -i) + (on ? ' · 집중함' : ' · 기록 없음');
+    dots.appendChild(el);
+  }
+  return info;
+}
+
 function renderToday(){
   const db = DB.load();
   const key = todayKey();
   const today = db.sessions.filter(s => s.date === key);
+  renderStreak();
   const total = today.reduce((a, s) => a + s.ms, 0);
   $('todayTotal').textContent = total > 0 ? fmtDurKo(total) : '0분';
   $('todayCount').textContent = '세션 ' + today.length + '개';
 
   const list = $('sessionList');
   list.innerHTML = '';
-  if(today.length === 0){
-    const empty = document.createElement('div');
+  if(today.length === 0){    const empty = document.createElement('div');
     empty.className = 'empty';
     empty.innerHTML = '아직 오늘의 기록이 없어요.<br>25분을 채우면 여기에 쌓입니다.';
     list.appendChild(empty);
@@ -1273,7 +1378,8 @@ function cardData(sample){
     return {
       theme: state.theme, date: now,
       totalMs: 85*60000, subject: '수학', modeLabel: '50분 집중',
-      sessions: 3, memo: '미적분 20문제, 끝까지 해냈다', sample: true
+      sessions: 3, memo: '미적분 20문제, 끝까지 해냈다', sample: true,
+      streak: { current: 4, best: 9, totalDays: 12, todayDone: true }
     };
   }
   const db = DB.load();
@@ -1288,7 +1394,8 @@ function cardData(sample){
     modeLabel: last ? (MODES[last.mode] ? MODES[last.mode].short : '자유 기록') : (MODES[state.mode] ? MODES[state.mode].short : ''),
     sessions: today.length,
     memo: last && last.memo ? last.memo : (state.memo || '').trim(),
-    sample: false
+    sample: false,
+    streak: streakInfo(db.sessions, now)
   };
 }
 
@@ -1491,6 +1598,23 @@ function drawCard(c, d){
   c.fillStyle = ink;
   c.fillText(subj, W/2 + 10, 1088 + ph/2 + 14);
 
+  // 연속 집중 배지 — 기록이 하나라도 있으면 카드에도 같이 남긴다
+  const st = d.streak || { current: 0 };
+  if(st.current > 0){
+    const label = '🔥 ' + st.current + '일 연속';
+    setFont(c, 32, 700, 1);
+    const bw2 = c.measureText(label).width + 74;
+    const bh2 = 64, by2 = 1196;
+    c.fillStyle = T.dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.58)';
+    roundRect(c, W/2 - bw2/2, by2, bw2, bh2, bh2/2); c.fill();
+    c.strokeStyle = T.dark ? 'rgba(255,178,110,0.36)' : 'rgba(194,118,74,0.34)';
+    c.lineWidth = 1.5;
+    roundRect(c, W/2 - bw2/2, by2, bw2, bh2, bh2/2); c.stroke();
+    setFont(c, 32, 700, 1);
+    c.fillStyle = T.dark ? 'rgba(255,214,170,0.95)' : 'rgba(150,74,32,0.95)';
+    c.fillText(label, W/2, by2 + 42);
+  }
+
   // 모드 · 세션 수
   const metaParts = [];
   if(d.modeLabel) metaParts.push(d.modeLabel);
@@ -1498,7 +1622,7 @@ function drawCard(c, d){
   if(metaParts.length){
     setFont(c, 33, 500, 2);
     c.fillStyle = dim;
-    c.fillText(metaParts.join('  ·  '), W/2, 1256);
+    c.fillText(metaParts.join('  ·  '), W/2, 1306);
   }
 
   // 한 줄 기록
@@ -1507,7 +1631,7 @@ function drawCard(c, d){
     c.fillStyle = ink;
     const lines = wrapLines(c, '“' + d.memo + '”', W - 220, 2);
     lines.forEach((ln, i) => {
-      c.fillText(ln, W/2, 1352 + i*72);
+      c.fillText(ln, W/2, 1390 + i*72);
     });
   }
 
