@@ -233,6 +233,7 @@
   footer b{color:rgba(243,240,248,.55);font-weight:650}
   footer a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(243,240,248,.28)}
   footer a:hover{color:rgba(243,240,248,.62);text-decoration-color:rgba(243,240,248,.55)}
+  footer .visits{display:inline-block;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 
   :focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
 
@@ -402,7 +403,8 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.4 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    프로토타입 v0.5 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    <span class="visits" id="visits" aria-live="polite">방문자 —</span><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
 </div>
@@ -1824,6 +1826,71 @@ function selectSound(name){
   DB.patchSettings({ sound: name });
 }
 
+/* ── 9.5 방문자 수 (abacus.jasoncameron.dev · 쿠키 없음) ──
+   세션 첫 방문 = hit(카운트 +1) · 같은 탭 새로고침 = get(조회만) → 중복 카운트 방지
+   개인정보·쿠키를 저장하지 않고, 값이 없거나 오류면 화면에는 "방문자 —"만 남는다. */
+const VISIT_API = 'https://abacus.jasoncameron.dev';
+const VISIT_NS = 'xort486-moment-timer';
+const VISIT_KEY = 'visits';
+const VISIT_FLAG = 'mt_visit_counted';
+
+function visitorUrl(mode){
+  return VISIT_API + '/' + mode + '/' + VISIT_NS + '/' + VISIT_KEY;
+}
+function visitorMode(storage){
+  try{
+    if(storage && storage.getItem(VISIT_FLAG) === '1') return 'get';
+    if(storage) storage.setItem(VISIT_FLAG, '1');
+  }catch(e){ /* 저장소가 막혀 있으면 구분할 수 없으니 새 방문으로 셈 */ }
+  return 'hit';
+}
+// 1234 → "1,234" · 값이 없거나 이상하면 "—"
+function fmtVisitors(n){
+  if(n === null || n === undefined || n === '' || typeof n === 'boolean') return '—';
+  const num = Number(n);
+  if(!isFinite(num) || num < 0) return '—';
+  return String(Math.round(num)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function visitorLabel(res){
+  if(res && typeof res.value === 'number' && isFinite(res.value) && res.value >= 0){
+    return '방문자 ' + fmtVisitors(res.value) + '명';
+  }
+  return '방문자 —';
+}
+function renderVisitors(el, res){
+  if(!el) return;
+  el.textContent = visitorLabel(res);
+}
+function loadVisitors(opts){
+  opts = opts || {};
+  const el = opts.el || $('visits');
+  const doFetch = opts.fetch || (typeof fetch === 'function' ? fetch : null);
+  if(!doFetch){ renderVisitors(el, null); return null; }
+  let storage = opts.storage;
+  if(storage === undefined){
+    try{ storage = window.sessionStorage; }catch(e){ storage = null; }
+  }
+  const mode = visitorMode(storage);
+  const url = visitorUrl(mode);
+  let req;
+  try{ req = doFetch(url, { method:'GET', cache:'no-store' }); }
+  catch(e){ renderVisitors(el, null); return { mode: mode, url: url }; }
+  if(!req || typeof req.then !== 'function'){ renderVisitors(el, null); return { mode: mode, url: url }; }
+  req.then(function(res){
+    if(!res || typeof res.json !== 'function'){ renderVisitors(el, null); return; }
+    let body;
+    try{ body = res.json(); }catch(e){ renderVisitors(el, null); return; }
+    try{
+      if(body && typeof body.then === 'function'){
+        body.then(function(d){ renderVisitors(el, d); }, function(){ renderVisitors(el, null); });
+      }else{
+        renderVisitors(el, body);
+      }
+    }catch(e){ renderVisitors(el, null); }
+  }, function(){ renderVisitors(el, null); });
+  return { mode: mode, url: url };
+}
+
 /* ── 10. 초기화 ────────────────────────────────────────── */
 function restore(){
   const db = DB.load();
@@ -1924,6 +1991,7 @@ function init(){
   renderClock();
   renderToday();
   bind();
+  loadVisitors();
   if(!DB.ok){
     toast('이 브라우저에서는 기록 저장이 제한돼요 · 창을 닫으면 기록이 사라집니다');
   }
