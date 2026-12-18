@@ -424,6 +424,19 @@
   .hbtn.signedin{border-color:rgba(255,255,255,.30);background:rgba(255,255,255,.12)}
   body.light .hbtn.signedin{background:rgba(43,42,51,.08);border-color:rgba(43,42,51,.24)}
   #accountBtnText{display:inline-block;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+  /* ══ 모바일 헤더 (v0.13): 좁은 화면에서는 헤더 버튼 3개(로그인·집중 모드·소리)를
+     아이콘만(44px 터치 영역)으로 접어 브랜드와 한 줄에 들어가게 한다.
+     v0.12 로그인 버튼이 늘면서 390px 화면에서 헤더가 한 줄을 넘쳤다. ══ */
+  @media (max-width:560px){
+    header{gap:8px;padding:4px 2px 14px}
+    .brand{gap:7px}
+    .logo{width:28px;height:28px;border-radius:9px;font-size:14px}
+    .brand b{font-size:15px}
+    .brand span{font-size:8.5px;letter-spacing:.14em}
+    .hactions{gap:5px}
+    .hbtn{padding:0;width:44px;height:44px;min-width:44px;justify-content:center;gap:0;font-size:16px;border-radius:14px}
+    .hbtn > span{display:none}
+  }
   .dlg{position:relative;width:min(400px,100%);max-height:88dvh;overflow-y:auto;background:rgba(18,18,27,.97);border:1px solid var(--line);
     border-radius:22px;padding:22px 18px 18px;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.6);
     animation:pop .3s cubic-bezier(.2,.9,.2,1);text-align:left}
@@ -593,7 +606,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.12 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.13 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -641,7 +654,30 @@
       <div class="authmsg" id="authMsg" role="status" aria-live="polite"></div>
       <button class="btn primary wide" id="authSubmit" type="submit">로그인</button>
     </form>
+    <button class="linkbtn" id="forgotPwBtn" type="button">비밀번호를 잊었어요</button>
     <p class="note">비밀번호는 Supabase 인증에만 저장되고 모멘트타이머는 읽을 수 없어요. 가입하면 바로 로그인되어 이 기기의 기록이 합쳐져요. 자세한 내용은 푸터의 ‘개인정보 안내’를 봐 주세요.</p>
+  </div>
+</div>
+
+<!-- reset modal (비밀번호 재설정 메일 링크로 들어왔을 때) v0.13 -->
+<div class="modal" id="resetModal" role="dialog" aria-modal="true" aria-label="새 비밀번호 설정" aria-hidden="true">
+  <div class="dlg">
+    <button class="dlgx" id="closeReset" type="button" aria-label="닫기">✕</button>
+    <h2>새 비밀번호 설정</h2>
+    <p class="sub">비밀번호 재설정 메일의 링크로 들어왔어요. 앞으로 쓸 새 비밀번호를 정해 주세요.</p>
+    <form id="resetForm" novalidate>
+      <div class="field">
+        <label for="newPw">새 비밀번호</label>
+        <input id="newPw" type="password" autocomplete="new-password" placeholder="6자 이상" minlength="6" required>
+      </div>
+      <div class="field">
+        <label for="newPw2">새 비밀번호 확인</label>
+        <input id="newPw2" type="password" autocomplete="new-password" placeholder="한 번 더 입력" minlength="6" required>
+      </div>
+      <div class="authmsg" id="resetMsg" role="status" aria-live="polite"></div>
+      <button class="btn primary wide" id="resetSubmit" type="submit">비밀번호 바꾸기</button>
+    </form>
+    <p class="note">비밀번호를 바꾸면 다른 기기에서는 새 비밀번호로 다시 로그인해 주세요. 비밀번호를 바꾸지 않고 닫아도 기록은 그대로 남아 있어요.</p>
   </div>
 </div>
 
@@ -1623,6 +1659,7 @@ function handleKey(e){
   if(e.key === 'Escape' || e.key === 'Esc'){
     if($('cardModal').classList.contains('open')){ closeCard(); return 'close'; }
     if($('authModal').classList.contains('open')){ closeAuthModal(); return 'close'; }
+    if($('resetModal').classList.contains('open')){ closeResetModal(); return 'close'; }
     if($('accountModal').classList.contains('open')){ closeModalEl('accountModal'); return 'close'; }
     if($('privacyModal').classList.contains('open')){ closeModalEl('privacyModal'); return 'close'; }
     return '';
@@ -2927,7 +2964,9 @@ const Cloud = {
   pushTimer: null,
   lastPull: 0,
   applying: false,
-  authSub: null
+  authSub: null,
+  recovery: false,     // 비밀번호 재설정 링크로 들어온 상태 (v0.13)
+  resetBusy: false     // 재설정 메일 요청 중복 방지 (v0.13)
 };
 
 // 클라우드로 보내지 않는 기기 전용 설정(지금 진행 중인 타이머)
@@ -2990,8 +3029,9 @@ function cloudErrText(err){
   if(/email not confirmed/i.test(msg)) return '이메일 확인이 필요해요 · 받은편지함의 확인 링크를 누른 뒤 로그인해 주세요';
   if(/already registered|already been registered|user already exists/i.test(msg)) return '이미 가입된 이메일이에요 · 로그인으로 들어와 주세요';
   if(/password should be at least/i.test(msg)) return '비밀번호는 6자 이상이어야 해요';
+  if(/should be different from the old password/i.test(msg)) return '지금 쓰는 비밀번호와 다른 비밀번호로 정해 주세요';
   if(/unable to validate email|invalid email|invalid format/i.test(msg)) return '이메일 형식을 확인해 주세요';
-  if(/rate limit|too many|over_email/i.test(msg)) return '잠시 후 다시 시도해 주세요';
+  if(/rate limit|too many|over_email|security purposes/i.test(msg)) return '잠시 후 다시 시도해 주세요';
   if(/failed to fetch|network|load failed/i.test(msg)) return '네트워크에 연결할 수 없어요 · 잠시 후 다시 시도해 주세요';
   return msg || '알 수 없는 오류가 발생했어요';
 }
@@ -3047,7 +3087,7 @@ function renderAccountUI(){
 
 /* 모달 열기/닫기 (카드 모달과 함께 한 곳에서 관리) */
 function anyModalOpen(){
-  return ['cardModal', 'authModal', 'accountModal', 'privacyModal'].some(function(id){
+  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal'].some(function(id){
     const m = $(id);
     return !!(m && m.classList && m.classList.contains('open'));
   });
@@ -3092,6 +3132,7 @@ function setAuthMode(mode){
   if($('authTitle')) $('authTitle').textContent = signup ? '회원가입' : '로그인';
   if($('authSubmit')) $('authSubmit').textContent = signup ? '회원가입' : '로그인';
   if($('nickField')) $('nickField').hidden = !signup;
+  if($('forgotPwBtn')) $('forgotPwBtn').hidden = signup;
   if($('authPw')){
     $('authPw').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
     $('authPw').setAttribute('placeholder', signup ? '6자 이상' : '비밀번호');
@@ -3160,6 +3201,107 @@ function submitAuth(){
   return true;
 }
 
+/* 비밀번호 재설정 (v0.13)
+   ① 로그인 모달의 ‘비밀번호를 잊었어요’ → 가입한 이메일로 재설정 메일 전송
+   ② 메일의 링크로 들어오면 Supabase 가 PASSWORD_RECOVERY 이벤트를 보내고,
+      ‘새 비밀번호 설정’ 모달에서 updateUser({ password }) 로 바꾼다 */
+function setResetMsg(msg, cls){
+  const el = $('resetMsg');
+  if(!el) return;
+  el.textContent = msg || '';
+  if(el.classList){
+    el.classList.remove('err'); el.classList.remove('ok');
+    if(cls === 'err' || cls === 'ok') el.classList.add(cls);
+  }
+}
+function authRedirectUrl(){
+  try{
+    if(typeof location !== 'undefined' && location && location.origin && location.origin !== 'null' && location.pathname){
+      return location.origin + location.pathname;
+    }
+  }catch(e){}
+  return undefined;
+}
+function openResetModal(){
+  setResetMsg('', '');
+  if($('newPw')) $('newPw').value = '';
+  if($('newPw2')) $('newPw2').value = '';
+  openModalEl('resetModal');
+  setTimeout(function(){ try{ if($('newPw') && $('newPw').focus) $('newPw').focus(); }catch(e){} }, 60);
+}
+function closeResetModal(){
+  closeModalEl('resetModal');
+  Cloud.recovery = false;
+}
+function requestPasswordReset(){
+  const email = String(($('authEmail') && $('authEmail').value) || '').trim();
+  if(!Cloud.client){
+    setAuthMsg('지금은 로그인 서버에 연결할 수 없어요 · 잠시 후 다시 시도해 주세요', 'err');
+    return false;
+  }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    setAuthMsg('가입한 이메일을 먼저 입력해 주세요', 'err');
+    try{ if($('authEmail') && $('authEmail').focus) $('authEmail').focus(); }catch(e){}
+    return false;
+  }
+  if(Cloud.resetBusy) return false;
+  Cloud.resetBusy = true;
+  const btn = $('forgotPwBtn');
+  if(btn) btn.disabled = true;
+  const done = function(msg, cls){
+    Cloud.resetBusy = false;
+    if(btn) btn.disabled = false;
+    setAuthMsg(msg, cls || '');
+  };
+  const redirectTo = authRedirectUrl();
+  const opts = redirectTo ? { redirectTo: redirectTo } : undefined;
+  try{
+    Cloud.client.auth.resetPasswordForEmail(email, opts).then(function(res){
+      if(res && res.error) throw res.error;
+      done('비밀번호 재설정 메일을 보냈어요 · 메일의 링크를 누른 뒤 새 비밀번호를 정해 주세요', 'ok');
+    }).catch(function(err){ done(cloudErrText(err), 'err'); });
+  }catch(err){ done(cloudErrText(err), 'err'); }
+  return true;
+}
+function submitReset(){
+  const pw = String(($('newPw') && $('newPw').value) || '');
+  const pw2 = String(($('newPw2') && $('newPw2').value) || '');
+  if(!Cloud.client){
+    setResetMsg('지금은 로그인 서버에 연결할 수 없어요 · 잠시 후 다시 시도해 주세요', 'err');
+    return false;
+  }
+  if(pw.length < 6){ setResetMsg('비밀번호는 6자 이상으로 정해 주세요', 'err'); return false; }
+  if(pw !== pw2){ setResetMsg('두 비밀번호가 서로 달라요 · 다시 확인해 주세요', 'err'); return false; }
+  setResetMsg('', '');
+  const btn = $('resetSubmit');
+  if(btn) btn.disabled = true;
+  try{
+    Cloud.client.auth.updateUser({ password: pw }).then(function(res){
+      if(res && res.error) throw res.error;
+      if(btn) btn.disabled = false;
+      if($('newPw')) $('newPw').value = '';
+      if($('newPw2')) $('newPw2').value = '';
+      if($('authPw')) $('authPw').value = '';
+      Cloud.recovery = false;
+      closeModalEl('resetModal');
+      // 주소창에 남은 재설정 토큰(#access_token=…)을 지워 새로고침 때 다시 열리지 않게 한다
+      try{
+        if(typeof history !== 'undefined' && history.replaceState && typeof location !== 'undefined'){
+          history.replaceState(null, '', location.pathname + (location.search || ''));
+        }
+      }catch(e){}
+      toast('비밀번호를 바꿨어요 · 새 비밀번호로 로그인돼요');
+    }).catch(function(err){
+      if(btn) btn.disabled = false;
+      setResetMsg(cloudErrText(err), 'err');
+    });
+  }catch(err){
+    if(btn) btn.disabled = false;
+    setResetMsg(cloudErrText(err), 'err');
+  }
+  return true;
+}
+
 /* 로그인 상태 처리 */
 function handleCloudSession(session, opts){
   const u = session && session.user;
@@ -3181,6 +3323,18 @@ function handleCloudSignedOut(){
   if(Cloud.pushTimer){ clearTimeout(Cloud.pushTimer); Cloud.pushTimer = null; }
   renderAccountUI();
 }
+/* Supabase 인증 이벤트 처리 (v0.13): 비밀번호 재설정 링크(PASSWORD_RECOVERY)면 새 비밀번호 모달을 연다 */
+function handleAuthEvent(event, session){
+  if(event === 'PASSWORD_RECOVERY'){
+    Cloud.recovery = true;
+    if(session && session.user) handleCloudSession(session);
+    openResetModal();
+    return 'recovery';
+  }
+  if(session && session.user) handleCloudSession(session);
+  else if(event === 'SIGNED_OUT') handleCloudSignedOut();
+  return event || '';
+}
 function signOutCloud(){
   const finish = function(){
     handleCloudSignedOut();
@@ -3197,16 +3351,13 @@ function initCloud(){
   if(!Cloud.sdk){ renderAccountUI(); return false; }
   try{
     Cloud.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
   }catch(e){ Cloud.client = null; Cloud.sdk = false; renderAccountUI(); return false; }
   try{
     const sub = Cloud.client.auth.onAuthStateChange(function(event, session){
       // 콜백 안에서 바로 Supabase 를 다시 호출하면 잠길 수 있어 다음 틱으로 미룬다
-      setTimeout(function(){
-        if(session && session.user) handleCloudSession(session);
-        else if(event === 'SIGNED_OUT') handleCloudSignedOut();
-      }, 0);
+      setTimeout(function(){ handleAuthEvent(event, session); }, 0);
     });
     Cloud.authSub = sub && sub.data ? sub.data.subscription : null;
   }catch(e){}
@@ -3395,6 +3546,10 @@ function bind(){
   $('tabSignin').addEventListener('click', () => setAuthMode('signin'));
   $('tabSignup').addEventListener('click', () => setAuthMode('signup'));
   $('authForm').addEventListener('submit', (e) => { if(e && e.preventDefault) e.preventDefault(); submitAuth(); });
+  $('forgotPwBtn').addEventListener('click', requestPasswordReset);
+  $('closeReset').addEventListener('click', closeResetModal);
+  $('resetModal').addEventListener('click', (e) => { if(e.target === $('resetModal')) closeResetModal(); });
+  $('resetForm').addEventListener('submit', (e) => { if(e && e.preventDefault) e.preventDefault(); submitReset(); });
   $('syncNowBtn').addEventListener('click', cloudSyncNow);
   $('signOutBtn').addEventListener('click', signOutCloud);
   $('deleteCloudBtn').addEventListener('click', deleteAllRecords);
