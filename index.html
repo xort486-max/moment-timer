@@ -205,6 +205,23 @@
   .empty{font-size:12px;color:var(--dim2);text-align:center;padding:22px 10px;line-height:1.6;
     border:1px dashed rgba(255,255,255,.12);border-radius:14px}
 
+  /* 지난 기록 날짜 스트립 — 최근 7일 중 하루를 눌러 그날 기록을 본다 */
+  .daystrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:0 0 12px}
+  .daystrip .day{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;padding:7px 2px 6px;border-radius:11px;cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;gap:2px;transition:.18s;touch-action:manipulation}
+  .daystrip .day .w{font-size:9.5px;font-weight:700;letter-spacing:.04em;opacity:.72}
+  .daystrip .day .v{font-size:10.5px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .daystrip .day.empty{opacity:.52}
+  .daystrip .day:hover{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.08)}
+  .daystrip .day.on{color:#0b0b12;background:rgba(255,255,255,.92);border-color:transparent;opacity:1}
+  body.light .daystrip .day{background:rgba(255,255,255,.62);border-color:rgba(40,40,60,.12);color:rgba(43,42,51,.74)}
+  body.light .daystrip .day:hover{background:#fff}
+  body.light .daystrip .day.on{color:#fff8f2;background:#2b2a33;border-color:transparent}
+  /* 아이폰 사파리: 더블탭 확대·누름 지연 없이 바로 반응 */
+  .btn,.chip,.subj,.snd,.hbtn,.theme,.daystrip .day{touch-action:manipulation}
+  .btn,.chip,.subj,.snd,.hbtn{-webkit-user-select:none;user-select:none}
+
   /* ── modal ── */
   .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
     background:rgba(4,4,8,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:16px}
@@ -347,6 +364,7 @@
           <button class="chip" data-mode="focus50" aria-pressed="false">50분 집중</button>
           <button class="chip" data-mode="stopwatch" aria-pressed="false">자유 스톱워치</button>
           <button class="chip" data-mode="custom" aria-pressed="false">커스텀</button>
+          <button class="chip" data-mode="break" aria-pressed="false">☕ 5분 휴식</button>
         </div>
         <div class="custom" id="customRow" hidden>
           <input id="customMin" type="number" min="1" max="180" step="5" value="45" inputmode="numeric" aria-label="커스텀 분">
@@ -389,12 +407,13 @@
       </section>
 
       <section class="panel" aria-label="오늘 기록">
-        <div class="rowlabel" style="margin-top:0">오늘의 집중</div>
+        <div class="rowlabel" style="margin-top:0" id="todayLabel">오늘의 집중</div>
         <div class="streak off" id="streakBox" role="status" aria-live="polite" aria-label="연속 집중 일수">
           <span class="fl" aria-hidden="true">🔥</span>
           <span class="stx"><b id="streakDays">연속 0일</b><span id="streakMsg">오늘 한 세션을 채우면 연속 1일째</span></span>
           <span class="dots" id="streakDots" aria-hidden="true"></span>
         </div>
+        <div class="daystrip" id="dayStrip" role="group" aria-label="지난 기록"></div>
         <div class="total"><b id="todayTotal">0분</b><small id="todayCount">세션 0개</small></div>
         <div class="slist" id="sessionList"></div>
       </section>
@@ -403,7 +422,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.5 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    프로토타입 v0.6 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -466,8 +485,10 @@ const MODES = {
   focus25:{ label:'25분 뽀모도로', short:'25분 집중', ms:25*60000 },
   focus50:{ label:'50분 집중', short:'50분 집중', ms:50*60000 },
   stopwatch:{ label:'자유 스톱워치', short:'자유 기록', ms:0 },
-  custom:{ label:'커스텀', short:'커스텀 집중', ms:0 }
+  custom:{ label:'커스텀', short:'커스텀 집중', ms:0 },
+  break:{ label:'☕ 5분 휴식', short:'휴식', ms:5*60000, rest:true }
 };
+const BREAK_MS = 5*60000;   // 뽀모도로 휴식 길이
 const STORE_KEY = 'moment-timer-v1';
 const WEEKDAYS = ['일','월','화','수','목','금','토'];
 
@@ -591,7 +612,12 @@ const state = {
   startedAt: 0,
   acc: 0,           // 이전까지 누적된 ms
   duration: 25*60000,
-  finishing: false
+  finishing: false,
+  // 기록 패널이 보여주는 날짜 · finishTimer 뒤에는 다시 오늘을 따라간다
+  viewDay: todayKey(),
+  followToday: true,
+  // 휴식이 끝나면 돌아갈 집중 모드
+  lastFocus: 'focus25'
 };
 
 function modeDuration(){
@@ -599,6 +625,7 @@ function modeDuration(){
     const m = Math.min(180, Math.max(1, parseInt(state.customMin, 10) || 45));
     return m * 60000;
   }
+  if(state.mode === 'break') return BREAK_MS;
   return MODES[state.mode].ms;
 }
 function elapsedNow(){
@@ -1042,19 +1069,27 @@ function renderClock(){
     $('clock').textContent = fmtClock(left);
     const pct = state.duration > 0 ? Math.min(100, (elapsedNow()/state.duration)*100) : 0;
     $('progress').style.width = pct.toFixed(2) + '%';
-    $('clockLabel').textContent = running ? '집중하는 중' : (state.paused ? '잠시 멈춤' : '오늘의 집중');
+    if(state.mode === 'break'){
+      $('clockLabel').textContent = running ? '쉬는 중' : (state.paused ? '휴식 멈춤' : '휴식');
+    }else{
+      $('clockLabel').textContent = running ? '집중하는 중' : (state.paused ? '잠시 멈춤' : '오늘의 집중');
+    }
   }
   const subj = state.subject ? ' · ' + state.subject : '';
   if(running){
     if(state.mode === 'stopwatch'){
       $('clockSub').textContent = '기록 중 · 종료를 누르면 카드로 저장돼요';
+    }else if(state.mode === 'break'){
+      $('clockSub').textContent = '☕ 5분 휴식 중 · 끝나면 다시 집중으로 돌아와요';
     }else{
       $('clockSub').textContent = MODES[state.mode].label + subj + (state.paused ? ' · 일시정지' : '');
     }
   }else if(state.paused){
-    $('clockSub').textContent = '일시정지됨 — 이어서 하려면 시작';
+    $('clockSub').textContent = (state.mode === 'break' ? '휴식 멈춤' : '일시정지됨') + ' — 이어서 하려면 시작';
   }else{
-    $('clockSub').textContent = (state.mode === 'stopwatch' ? '자유 기록' : MODES[state.mode].label) + subj + ' · 시작을 눌러주세요';
+    const label = state.mode === 'break' ? MODES.break.label
+                : (state.mode === 'stopwatch' ? '자유 기록' : MODES[state.mode].label);
+    $('clockSub').textContent = label + (state.mode === 'break' ? '' : subj) + ' · 시작을 눌러주세요';
   }
 }
 
@@ -1144,9 +1179,27 @@ function handleKey(e){
   return '';
 }
 
+/* 뽀모도로 휴식
+   - 기록(세션)으로 저장하지 않는다. 시간을 재는 것이 아니라 쉬는 시간이기 때문.
+   - 끝나거나 중간에 끝내면 직전 집중 모드로 돌아간다(사용자가 다시 시작만 누르면 됨).
+   - 휴식을 권하지 강요하지 않는다: 모드를 알아서 바꾸지 않고 버튼을 눌렀을 때만 시작한다. */
+function endBreak(manual){
+  resetArmedAt = 0;
+  state.finishing = true;
+  state.running = false;
+  state.acc = 0;
+  state.finishing = false;
+  if(state.sound) Sound.chime();
+  setMode(state.lastFocus || 'focus25');
+  $('startBtn').textContent = '시작';
+  renderClock();
+  toast(manual ? '휴식을 마쳤어요 · 이어서 집중해볼까요' : '휴식 끝! 이어서 집중해볼까요');
+}
+
 function finishTimer(manual){
   if(state.finishing) return;
   resetArmedAt = 0;
+  if(state.mode === 'break'){ endBreak(manual); return; }
   const elapsed = elapsedNow();
   state.finishing = true;
   state.running = false;
@@ -1182,9 +1235,14 @@ function finishTimer(manual){
   state.finishing = false;
   $('startBtn').textContent = '시작';
   renderClock();
+  // 새 기록은 언제나 오늘 칸에 보이도록 되돌아간다(지난 날짜를 보고 있었어도)
+  state.followToday = true;
+  state.viewDay = todayKey(now);
   renderToday();
-  openCard(false);
-  toast(manual ? '세션을 기록했어요' : '집중 완료! 카드가 나왔어요');
+  const pomodoro = !manual && (state.mode === 'focus25' || state.mode === 'focus50' || state.mode === 'custom');
+  openCard(false, pomodoro ? '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요' : '');
+  toast(manual ? '세션을 기록했어요'
+    : (pomodoro ? '집중 완료! 카드가 나왔어요 · 5분 쉬어볼까요?' : '집중 완료! 카드가 나왔어요'));
 }
 
 /* ── 7. 오늘 기록 렌더 ─────────────────────────────────── */
@@ -1260,24 +1318,78 @@ function renderStreak(now){
   return info;
 }
 
+/* 기록 패널: 날짜 하나를 골라 보여줌 (기본은 오늘)
+   - 최근 7일 스트립에서 지난 날을 눌러 지난 세션을 보고 개별 삭제할 수 있다. */
+function dayTotalMs(sessions, key){
+  return (sessions || []).filter(s => s && s.date === key && typeof s.ms === 'number')
+    .reduce((a, s) => a + s.ms, 0);
+}
+function dayPanelLabel(key){
+  if(key === todayKey()) return '오늘의 집중';
+  const d = new Date(key + 'T00:00:00');
+  return (d.getMonth()+1) + '월 ' + d.getDate() + '일 (' + WEEKDAYS[d.getDay()] + ') 집중';
+}
+function renderDayStrip(db){
+  const strip = $('dayStrip');
+  if(!strip) return;
+  const base = new Date();
+  const today = todayKey(base);
+  const make = (tag) => (document.createElement ? document.createElement(tag) : null);
+  strip.innerHTML = '';
+  for(let i = 6; i >= 0; i--){
+    const key = shiftDayKey(base, -i);
+    const total = dayTotalMs(db.sessions, key);
+    const d = new Date(key + 'T00:00:00');
+    const b = make('button');
+    if(!b) return;
+    b.type = 'button';
+    b.className = 'day' + (key === state.viewDay ? ' on' : '') + (total > 0 ? '' : ' empty');
+    b.dataset.day = key;
+    b.setAttribute('aria-pressed', String(key === state.viewDay));
+    b.setAttribute('aria-label', (d.getMonth()+1) + '월 ' + d.getDate() + '일 ' +
+      (total > 0 ? fmtDurKo(total) : '기록 없음') + (key === today ? ' (오늘)' : ''));
+    const w = make('span');
+    w.className = 'w';
+    w.textContent = WEEKDAYS[d.getDay()];
+    const v = make('span');
+    v.className = 'v';
+    v.textContent = total > 0 ? fmtDurKo(total) : '·';
+    b.appendChild(w);
+    b.appendChild(v);
+    b.addEventListener('click', () => {
+      state.viewDay = key;
+      state.followToday = key === todayKey();
+      renderToday();
+    });
+    strip.appendChild(b);
+  }
+}
+
 function renderToday(){
   const db = DB.load();
-  const key = todayKey();
-  const today = db.sessions.filter(s => s.date === key);
+  if(state.followToday !== false) state.viewDay = todayKey();
+  const key = state.viewDay || todayKey();
+  const isToday = key === todayKey();
+  const day = db.sessions.filter(s => s.date === key);
   renderStreak();
-  const total = today.reduce((a, s) => a + s.ms, 0);
+  renderDayStrip(db);
+  const label = $('todayLabel');
+  if(label) label.textContent = dayPanelLabel(key);
+  const total = day.reduce((a, s) => a + s.ms, 0);
   $('todayTotal').textContent = total > 0 ? fmtDurKo(total) : '0분';
-  $('todayCount').textContent = '세션 ' + today.length + '개';
+  $('todayCount').textContent = (isToday ? '세션 ' : '기록 ') + day.length + '개';
 
   const list = $('sessionList');
   list.innerHTML = '';
-  if(today.length === 0){    const empty = document.createElement('div');
+  if(day.length === 0){    const empty = document.createElement('div');
     empty.className = 'empty';
-    empty.innerHTML = '아직 오늘의 기록이 없어요.<br>25분을 채우면 여기에 쌓입니다.';
+    empty.innerHTML = isToday
+      ? '아직 오늘의 기록이 없어요.<br>25분을 채우면 여기에 쌓입니다.'
+      : '이 날은 기록이 없어요.<br>위 날짜를 눌러 다른 날을 볼 수 있어요.';
     list.appendChild(empty);
     return;
   }
-  today.forEach((s) => {
+  day.forEach((s) => {
     const row = document.createElement('div');
     row.className = 'sitem';
 
@@ -1668,7 +1780,7 @@ function buildCard(sample){
   return { url: lastCardURL, data };
 }
 
-function openCard(sample){
+function openCard(sample, note){
   const built = buildCard(sample);
   if(!built) return;
   $('cardImg').src = built.url;
@@ -1676,9 +1788,9 @@ function openCard(sample){
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   $('sampleCard').textContent = built.data.sample ? '내 기록으로 보기' : '샘플 카드로 보기';
-  $('cardNote').textContent = built.data.sample
+  $('cardNote').textContent = note || (built.data.sample
     ? '지금은 샘플이에요 · 25분만 채우면 내 기록으로 바뀝니다'
-    : '아이폰은 ‘공유 → 이미지 저장’이 가장 빨라요';
+    : '아이폰은 ‘공유 → 이미지 저장’이 가장 빨라요');
   document.body.style.overflow = 'hidden';
 }
 function closeCard(){
@@ -1719,12 +1831,22 @@ async function shareCard(){
 }
 
 /* ── 9. UI 구성 ────────────────────────────────────────── */
+function setMetaTheme(name){
+  const T = THEMES[name];
+  if(!T) return;
+  try{
+    const meta = document.querySelector ? document.querySelector('meta[name="theme-color"]') : null;
+    if(meta) meta.setAttribute('content', T.dark ? '#0a0a12' : '#f6f0e7');
+  }catch(e){ /* 메타태그를 못 찾아도 화면은 그대로 */ }
+}
+
 function applyTheme(name){
   state.theme = name;
   const T = THEMES[name];
   document.documentElement.style.setProperty('--accent', T.accent);
   if(T.dark){ document.body.classList.remove('light'); }
   else { document.body.classList.add('light'); }
+  setMetaTheme(name);
   document.querySelectorAll('#themeRow .theme').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.theme === name));
   });
@@ -1782,6 +1904,7 @@ function setMode(mode){
     return;
   }
   state.mode = mode;
+  if(mode !== 'break') state.lastFocus = mode;   // 휴식 뒤 돌아갈 모드 기억
   state.acc = 0;
   state.paused = false;
   $('startBtn').textContent = '시작';
@@ -1792,7 +1915,7 @@ function setMode(mode){
   if(!state.running && !state.paused){
     state.duration = modeDuration();
   }
-  DB.patchSettings({ mode: mode });
+  DB.patchSettings({ mode: mode, lastFocus: state.lastFocus });
   renderClock();
 }
 
@@ -1898,6 +2021,9 @@ function restore(){
   if(s.theme && THEMES[s.theme]) state.theme = s.theme;
   if(s.subject && SUBJECTS.some(x => x.key === s.subject)) state.subject = s.subject;
   if(s.mode && MODES[s.mode]) state.mode = s.mode;
+  if(s.lastFocus && MODES[s.lastFocus] && s.lastFocus !== 'break') state.lastFocus = s.lastFocus;
+  // 휴식 모드로 앱이 열리면 5분 카운트다운만 보이므로, 직전 집중 모드로 시작한다
+  if(state.mode === 'break') state.mode = state.lastFocus || 'focus25';
   if(typeof s.customMin === 'number') state.customMin = s.customMin;
   if(typeof s.volume === 'number') state.volume = Math.min(1, Math.max(0, s.volume));
   state.sound = null; // 자동재생 금지 → 매번 사용자가 켬
@@ -1963,6 +2089,15 @@ function bind(){
   });
 
   document.addEventListener('keydown', handleKey);
+
+  /* 아이폰 사파리는 다른 앱을 봤다 돌아오면 타이머 화면이 멈춘 채로 남는다.
+     탭으로 돌아오는 순간 시간을 다시 계산해 표시하고, 이미 지났으면 바로 종료한다. */
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden) return;
+    if(!state.running) return;
+    renderClock();
+    if(state.mode !== 'stopwatch' && elapsedNow() >= state.duration - 120){ finishTimer(false); }
+  });
 
   window.addEventListener('beforeunload', (e) => {
     if(state.running){ e.preventDefault(); e.returnValue = ''; }
