@@ -214,6 +214,11 @@
   .sitem .dur{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--dim)}
   .sitem .del{border:0;background:transparent;color:rgba(243,240,248,.30);font-size:15px;cursor:pointer;padding:2px 4px;border-radius:8px}
   .sitem .del:hover{color:#ff8b8b;background:rgba(255,255,255,.06)}
+  /* 세션을 눌러 그 세션 기록으로 인증 카드를 다시 만든다 (v0.11) */
+  .sitem.cardable{cursor:pointer}
+  .sitem.cardable:hover{background:rgba(255,255,255,.08)}
+  .sitem .cardit{border:0;background:transparent;color:rgba(243,240,248,.42);font-size:14px;cursor:pointer;padding:4px 5px;border-radius:8px;line-height:1;min-width:32px;min-height:32px}
+  .sitem .cardit:hover{color:var(--accent);background:rgba(255,255,255,.08)}
   .empty{font-size:12px;color:var(--dim2);text-align:center;padding:22px 10px;line-height:1.6;
     border:1px dashed rgba(255,255,255,.12);border-radius:14px}
 
@@ -349,6 +354,9 @@
   body.light .sitem{background:rgba(255,255,255,.64);border-color:rgba(40,40,60,.09)}
   body.light .sitem .del{color:rgba(43,42,51,.38)}
   body.light .sitem .del:hover{color:#c2554f;background:rgba(43,42,51,.06)}
+  body.light .sitem.cardable:hover{background:rgba(255,255,255,.86)}
+  body.light .sitem .cardit{color:rgba(43,42,51,.48)}
+  body.light .sitem .cardit:hover{color:rgba(43,42,51,.85);background:rgba(43,42,51,.06)}
   body.light .empty{border-color:rgba(40,40,60,.16)}
   body.light .goal{background:rgba(255,255,255,.58);border-color:rgba(40,40,60,.11)}
   body.light .goal.on{background:linear-gradient(135deg,rgba(143,184,255,.22),rgba(255,255,255,.60));border-color:rgba(98,132,196,.28)}
@@ -530,7 +538,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.10 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    프로토타입 v0.11 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -623,6 +631,19 @@ function fmtDurKo(ms){
   if (h === 0) return m + '분';
   if (m === 0) return h + '시간';
   return h + '시간 ' + m + '분';
+}
+// 세션 기록 표기 (v0.11): 인증 카드 메인 기록용 — 짧은 스톱워치는 초까지 보여준다
+//   25분 / 18초 / 1분 5초 / 1시간 30분 20초 / 0분
+function fmtSessionDur(ms){
+  const total = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  if(total <= 0) return '0분';
+  if(total < 60) return total + '초';
+  const h = Math.floor(total/3600), m = Math.floor((total%3600)/60), s = total%60;
+  if(h > 0){
+    if(s > 0) return h + '시간 ' + m + '분 ' + s + '초';
+    return m > 0 ? h + '시간 ' + m + '분' : h + '시간';
+  }
+  return s > 0 ? m + '분 ' + s + '초' : m + '분';
 }
 function todayKey(d){
   const t = d || new Date();
@@ -1555,7 +1576,7 @@ function finishTimer(manual){
   else if(pomodoro) note = '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요';
   if(goalJustDone && pomodoro) note += ' · ☕ 5분 휴식도 골라봐요';
   if(state.restoredDone) note = '그 사이 타이머가 다 끝나 있어서 카드로 저장했어요';
-  openCard(false, note);
+  openCard(false, note, rec.id);   // 방금 끝난 이 세션 기록으로 카드 생성 (v0.11)
   // 자동 이어가기(opt-in): 집중이 자연 종료되면 5분 휴식을 자동으로 시작(카드 모달 뒤에서 진행)
   // 창을 다시 열었을 때 뒤늦게 끝난 걸 확인한 경우에는 자동으로 이어 시작하지 않는다
   if(pomodoro && !manual && autoNextEnabled() && !state.restoredDone){
@@ -1944,7 +1965,9 @@ function renderToday(){
   }
   day.forEach((s) => {
     const row = document.createElement('div');
-    row.className = 'sitem';
+    row.className = 'sitem cardable';
+    row.title = '눌러서 이 세션 기록으로 인증 카드 보기';
+    row.addEventListener('click', () => openSessionCard(s.id));
 
     const dot = document.createElement('span');
     dot.className = 'dot';
@@ -1969,13 +1992,26 @@ function renderToday(){
     del.type = 'button';
     del.setAttribute('aria-label', '기록 삭제');
     del.textContent = '×';
-    del.addEventListener('click', () => {
+    del.addEventListener('click', (e) => {
+      if(e && e.stopPropagation) e.stopPropagation();
       DB.removeSession(s.id);
       renderToday();
       toast('기록을 지웠어요');
     });
 
-    row.appendChild(dot); row.appendChild(txt); row.appendChild(dur); row.appendChild(del);
+    // 이 세션 기록으로 카드를 다시 만들기 (v0.11) — 줄 아무 데나 눌러도 열린다
+    const cardit = document.createElement('button');
+    cardit.className = 'cardit';
+    cardit.type = 'button';
+    cardit.setAttribute('aria-label', '이 세션 기록으로 인증 카드 보기');
+    cardit.title = '이 세션 기록으로 인증 카드 보기';
+    cardit.textContent = '📸';
+    cardit.addEventListener('click', (e) => {
+      if(e && e.stopPropagation) e.stopPropagation();
+      openSessionCard(s.id);
+    });
+
+    row.appendChild(dot); row.appendChild(txt); row.appendChild(dur); row.appendChild(cardit); row.appendChild(del);
     list.appendChild(row);
   });
 }
@@ -2038,32 +2074,50 @@ function wrapLines(c, text, maxW, maxLines){
   return out;
 }
 
-function cardData(sample){
+/* 카드 데이터 (v0.11)
+   - 메인 큰 기록(sessionMs) = 방금 끝난 세션(또는 오늘 패널에서 고른 세션) 하나의 기록
+   - totalMs = 그 세션이 속한 날의 하루 전체 공부시간 (별도 영역에 표시)
+   - sessionId를 주면 그 세션으로, 주지 않으면 오늘의 가장 최근 세션으로 카드를 만든다. */
+function cardData(sample, sessionId){
   const now = new Date();
   if(sample){
     return {
       theme: state.theme, date: now,
-      totalMs: 85*60000, subject: '수학', modeLabel: '50분 집중',
+      sessionMs: 50*60000, totalMs: 85*60000, subject: '수학', modeLabel: '50분 집중', atLabel: '21:30',
       sessions: 3, memo: '미적분 20문제, 끝까지 해냈다', sample: true,
+      dayIsToday: true,
       streak: { current: 4, best: 9, totalDays: 12, todayDone: true },
       goal: { goalMin: 60, goalMs: 60*60000, total: 85*60000, pct: 141, achieved: true }
     };
   }
   const db = DB.load();
-  const key = todayKey(now);
-  const today = db.sessions.filter(s => s.date === key);
-  const total = today.reduce((a, s) => a + s.ms, 0);
-  const last = today[0];
+  const today = todayKey(now);
+  const todays = db.sessions.filter(s => s && s.date === today);
+  let sess = null, explicit = false;
+  if(sessionId){
+    const found = db.sessions.filter(s => s && s.id === sessionId)[0];
+    if(found){ sess = found; explicit = true; }
+  }
+  if(!sess) sess = todays[0] || null;
+  const dayKey = sess && sess.date ? sess.date : today;
+  const daySessions = sess ? db.sessions.filter(s => s && s.date === dayKey) : todays;
+  const total = daySessions.reduce((a, s) => a + (typeof s.ms === 'number' ? s.ms : 0), 0);
+  const isToday = dayKey === today;
+  const cardDate = isToday ? now : new Date(dayKey + 'T00:00:00');
+  const last = sess;
   return {
-    theme: state.theme, date: now,
+    theme: state.theme, date: cardDate,
+    sessionMs: last ? last.ms : 0,
     totalMs: total,
     subject: last ? last.subject : (state.subject || '자율'),
-    modeLabel: last ? (MODES[last.mode] ? MODES[last.mode].short : '자유 기록') : (MODES[state.mode] ? MODES[state.mode].short : ''),
-    sessions: today.length,
-    memo: last && last.memo ? last.memo : (state.memo || '').trim(),
+    modeLabel: last ? (MODES[last.mode] ? MODES[last.mode].short : (last.modeLabel || '자유 기록')) : (MODES[state.mode] ? MODES[state.mode].short : ''),
+    atLabel: last && last.atLabel ? last.atLabel : '',
+    sessions: daySessions.length,
+    memo: last ? (last.memo || (explicit ? '' : (state.memo || '').trim())) : (state.memo || '').trim(),
     sample: false,
-    streak: streakInfo(db.sessions, now),
-    goal: goalInfo(db, now)
+    dayIsToday: isToday,
+    streak: streakInfo(db.sessions, cardDate),
+    goal: isToday ? goalInfo(db, now) : { goalMin: 0, goalMs: 0, total: total, pct: 0, achieved: false }
   };
 }
 
@@ -2228,13 +2282,45 @@ function drawCard(c, d){
   c.fillStyle = dim;
   c.fillText(T.emoji + '  ' + T.name, W/2, 474);
 
-  // 라벨
+  /* 오늘 총 공부 — 세션 기록과 헷갈리지 않게 별도 영역으로 따로 표시 (v0.11) */
+  const dayBoxW = 720, dayBoxH = 176, dayBoxY = 520;
+  c.fillStyle = T.dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.50)';
+  roundRect(c, W/2 - dayBoxW/2, dayBoxY, dayBoxW, dayBoxH, 34);
+  c.fill();
+  c.strokeStyle = T.dark ? 'rgba(255,255,255,0.14)' : 'rgba(40,40,60,0.12)';
+  c.lineWidth = 1.5;
+  roundRect(c, W/2 - dayBoxW/2, dayBoxY, dayBoxW, dayBoxH, 34);
+  c.stroke();
+
+  setFont(c, 27, 700, 5);
+  c.fillStyle = dim;
+  c.fillText(d.dayIsToday === false ? '그날 총 공부' : '오늘 총 공부', W/2, dayBoxY + 50);
+
+  const dayBigText = d.totalMs > 0 ? fmtDurKo(d.totalMs) : '0분';
+  const dayBigSize = fitSize(c, dayBigText, dayBoxW - 80, 56, 800, 30);
+  setFont(c, dayBigSize, 800, -1);
+  c.fillStyle = ink;
+  c.fillText(dayBigText, W/2, dayBoxY + 114);
+
+  const dayParts = [];
+  if(d.sessions > 0) dayParts.push('세션 ' + d.sessions + '개');
+  const gd = d.goal || { goalMin: 0 };
+  if(gd.goalMin > 0) dayParts.push(gd.achieved ? '목표 달성 🎯' : '목표 ' + gd.pct + '%');
+  if(dayParts.length){
+    const dayStatText = dayParts.join('  ·  ');
+    const dayStatSize = fitSize(c, dayStatText, dayBoxW - 70, 26, 500, 20);
+    setFont(c, dayStatSize, 500, 1);
+    c.fillStyle = dim;
+    c.fillText(dayStatText, W/2, dayBoxY + 152);
+  }
+
+  // 라벨 — 메인은 방금 끝난 이번 세션의 기록
   setFont(c, 40, 600, 8);
   c.fillStyle = dim;
-  c.fillText('오늘의 집중 시간', W/2, 760);
+  c.fillText('이번 세션 기록', W/2, 760);
 
-  // 큰 시간
-  const bigText = d.totalMs > 0 ? fmtDurKo(d.totalMs) : '0분';
+  // 큰 시간 — 해당 세션 하나의 기록 (예: 25분 / 18초)
+  const bigText = d.sessionMs > 0 ? fmtSessionDur(d.sessionMs) : '0분';
   const bigSize = fitSize(c, bigText, W - 200, 176, 800, 88);
   setFont(c, bigSize, 800, -2);
   c.fillStyle = ink;
@@ -2283,12 +2369,10 @@ function drawCard(c, d){
     c.fillText(label, W/2, by2 + 42);
   }
 
-  // 모드 · 세션 수 · 오늘 목표 달성률
+  // 이번 세션 정보: 기록한 시각 · 모드
   const metaParts = [];
+  if(d.atLabel) metaParts.push(d.atLabel);
   if(d.modeLabel) metaParts.push(d.modeLabel);
-  if(d.sessions > 0) metaParts.push('세션 ' + d.sessions + '개');
-  const gd = d.goal || { goalMin: 0 };
-  if(gd.goalMin > 0) metaParts.push(gd.achieved ? '목표 달성 🎯' : '목표 ' + gd.pct + '%');
   if(metaParts.length){
     setFont(c, 33, 500, 2);
     c.fillStyle = dim;
@@ -2323,6 +2407,7 @@ function drawCard(c, d){
 }
 
 let lastCardURL = null;
+let currentCardSessionId = null;   // 오늘 패널에서 고른 세션의 카드 (v0.11)
 
 /* 카드 저장·공유 안내 문구 (v0.8) — 기기에 맞는 가장 빠른 방법을 보여준다 */
 function isIosDevice(ua){
@@ -2334,20 +2419,31 @@ function cardGuideText(ua){
   return '‘저장’을 누르면 PNG로 내려받아요 · ‘공유’는 지원 기기에서 열려요';
 }
 
-function buildCard(sample){
+function buildCard(sample, sessionId){
   const canvas = document.createElement('canvas');
   canvas.width = CARD_W;
   canvas.height = CARD_H;
   const c = canvas.getContext('2d');
   if(!c){ toast('이 브라우저에서는 카드를 만들 수 없어요'); return null; }
-  const data = cardData(sample);
+  const data = cardData(sample, sessionId);
   drawCard(c, data);
   lastCardURL = canvas.toDataURL('image/png');
   return { url: lastCardURL, data };
 }
 
-function openCard(sample, note){
-  const built = buildCard(sample);
+/* 오늘 패널에서 세션을 눌렀을 때: 그 세션의 기록으로 카드를 다시 만든다 (v0.11) */
+function openSessionCard(sessionId){
+  const db = DB.load();
+  const s = db.sessions.filter(x => x && x.id === sessionId)[0];
+  if(!s){ toast('그 기록을 찾을 수 없어요'); return false; }
+  openCard(false, undefined, s.id);
+  toast('이 세션 기록으로 인증 카드를 만들었어요');
+  return true;
+}
+
+function openCard(sample, note, sessionId){
+  if(!sample) currentCardSessionId = sessionId || null;
+  const built = buildCard(sample, sample ? null : currentCardSessionId);
   if(!built) return;
   $('cardImg').src = built.url;
   const modal = $('cardModal');
@@ -2366,6 +2462,7 @@ function closeCard(){
   document.body.style.overflow = '';
   // 닫을 때 샘플 상태 초기화
   $('sampleCard').textContent = '샘플 카드로 보기';
+  currentCardSessionId = null;
 }
 
 function downloadCard(){
@@ -2699,7 +2796,7 @@ function bind(){
     const db = DB.load();
     const has = db.sessions.some(s => s.date === todayKey());
     if(!isSample && !has){ toast('아직 오늘 기록이 없어 샘플로 보여드려요'); }
-    openCard(!isSample);
+    openCard(!isSample, undefined, currentCardSessionId);
   });
 
   document.querySelectorAll('#modeRow .chip').forEach((b) => {
