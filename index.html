@@ -2202,6 +2202,8 @@ function selectSound(name){
 
 /* ── 9.5 방문자 수 (abacus.jasoncameron.dev · 쿠키 없음) ──
    세션 첫 방문 = hit(카운트 +1) · 같은 탭 새로고침 = get(조회만) → 중복 카운트 방지
+   확인 방문(?preview=1 · ?no_track=1 · navigator.webdriver)은 카운트하지 않는다:
+   get으로 현재 수치만 읽고 sessionStorage에도 기록하지 않음
    개인정보·쿠키를 저장하지 않고, 값이 없거나 오류면 화면에는 "방문자 —"만 남는다. */
 const VISIT_API = 'https://abacus.jasoncameron.dev';
 const VISIT_NS = 'xort486-moment-timer';
@@ -2211,7 +2213,23 @@ const VISIT_FLAG = 'mt_visit_counted';
 function visitorUrl(mode){
   return VISIT_API + '/' + mode + '/' + VISIT_NS + '/' + VISIT_KEY;
 }
-function visitorMode(storage){
+// 확인 방문(개발·검증·AI): URL 쿼리 preview=1 / no_track=1 또는 자동화 브라우저(navigator.webdriver)
+function isCheckVisit(search, webdriver){
+  const s = String(search || '');
+  if(/(?:^|[?&])(?:preview|no_track)=1(?:&|$)/.test(s)) return true;
+  return webdriver === true;
+}
+function visitorMode(storage, opts){
+  opts = opts || {};
+  let search = opts.search;
+  if(search === undefined){
+    try{ search = (typeof location !== 'undefined' && location) ? location.search : ''; }catch(e){ search = ''; }
+  }
+  let webdriver = opts.webdriver;
+  if(webdriver === undefined){
+    try{ webdriver = (typeof navigator !== 'undefined' && navigator) ? navigator.webdriver : false; }catch(e){ webdriver = false; }
+  }
+  if(isCheckVisit(search, webdriver)) return 'get';
   try{
     if(storage && storage.getItem(VISIT_FLAG) === '1') return 'get';
     if(storage) storage.setItem(VISIT_FLAG, '1');
@@ -2244,7 +2262,7 @@ function loadVisitors(opts){
   if(storage === undefined){
     try{ storage = window.sessionStorage; }catch(e){ storage = null; }
   }
-  const mode = visitorMode(storage);
+  const mode = visitorMode(storage, opts);
   const url = visitorUrl(mode);
   let req;
   try{ req = doFetch(url, { method:'GET', cache:'no-store' }); }
