@@ -314,6 +314,12 @@
   .dlg .esub{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:8px 10px;border-radius:10px}
   .dlg .esub i{width:6px;height:6px;border-radius:99px;flex:none}
   .dlg .edithint{font-size:10.5px;color:var(--dim2);font-weight:600;line-height:1.4}
+  /* ── 기록 직접 추가 (v0.18) ── */
+  .todayhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
+  .todayhead .rowlabel{margin:0}
+  .addrec{padding:7px 10px;font-size:11.5px;border-radius:10px;white-space:nowrap;flex:none}
+  .dlg .field input[type=date]{color-scheme:dark}
+  body.light .dlg .field input[type=date]{color-scheme:light}
   /* 아이폰 사파리: 더블탭 확대·누름 지연 없이 바로 반응 */
   .btn,.chip,.subj,.snd,.hbtn,.theme,.daystrip .day,.gchip{touch-action:manipulation}
   .btn,.chip,.subj,.snd,.hbtn{-webkit-user-select:none;user-select:none}
@@ -626,7 +632,10 @@
       </section>
 
       <section class="panel" id="todayPanel" aria-label="오늘 기록">
-        <div class="rowlabel" style="margin-top:0" id="todayLabel">오늘의 집중</div>
+        <div class="todayhead">
+          <div class="rowlabel" id="todayLabel">오늘의 집중</div>
+          <button class="btn ghost sm addrec" id="addRecBtn" type="button" title="타이머 없이 공부한 시간을 기록에 더해요">＋ 기록 추가</button>
+        </div>
         <div class="exam" id="examBox" role="group" aria-label="시험 D-day">
           <button class="examtext" id="examText" type="button" hidden></button>
           <button class="exambtn" id="examToggle" type="button">📅 시험 D-day 추가</button>
@@ -670,7 +679,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.17 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.18 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -821,6 +830,36 @@
     <div class="actions2">
       <button class="btn primary" id="editSave" type="button">저장</button>
       <button class="btn ghost" id="editCancel" type="button">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- add modal (기록 직접 추가) v0.18 -->
+<div class="modal" id="addModal" role="dialog" aria-modal="true" aria-label="기록 추가" aria-hidden="true">
+  <div class="dlg">
+    <button class="dlgx" id="closeAdd" type="button" aria-label="닫기">✕</button>
+    <h2>기록 추가</h2>
+    <p class="sub">타이머 없이 공부한 시간을 기록에 더해요. 날짜를 바꾸면 지난 날 기록에도 넣을 수 있어요.</p>
+    <div class="field">
+      <label for="addDate">날짜</label>
+      <input id="addDate" type="date">
+    </div>
+    <div class="field">
+      <label id="addSubjLabel">과목</label>
+      <div class="editrow" id="addSubjects" role="group" aria-labelledby="addSubjLabel"></div>
+    </div>
+    <div class="field">
+      <label for="addMemo">한 줄 기록 (선택 · 최대 40자)</label>
+      <input id="addMemo" type="text" maxlength="40" placeholder="예: 학원 수업 · 오답 정리">
+    </div>
+    <div class="field">
+      <label for="addMin">공부 시간 (분)</label>
+      <input id="addMin" type="number" inputmode="numeric" min="1" max="720" step="1" value="25">
+    </div>
+    <div class="authmsg" id="addMsg" role="status" aria-live="polite"></div>
+    <div class="actions2">
+      <button class="btn primary" id="addSave" type="button">추가</button>
+      <button class="btn ghost" id="addCancel" type="button">취소</button>
     </div>
   </div>
 </div>
@@ -1774,6 +1813,7 @@ function handleKey(e){
     if($('accountModal').classList.contains('open')){ closeModalEl('accountModal'); return 'close'; }
     if($('privacyModal').classList.contains('open')){ closeModalEl('privacyModal'); return 'close'; }
     if($('editModal').classList.contains('open')){ closeEditModal(); return 'close'; }
+    if($('addModal').classList.contains('open')){ closeAddModal(); return 'close'; }
     return '';
   }
   const t = e.target || {};
@@ -2509,7 +2549,7 @@ function openEditSession(id){
   const sess = DB.load().sessions.filter(s => s && s.id === id)[0];
   if(!sess) return null;
   editState = { id: sess.id, subject: sess.subject || '자율', minutes: sessionEditMinutes(sess.ms), ms: sess.ms };
-  if($('editSub')) $('editSub').textContent = (sess.date || '') + ' · ' + (sess.atLabel || '') + ' · ' + (sess.modeLabel || '저장된 기록');
+  if($('editSub')) $('editSub').textContent = [sess.date, sess.atLabel, sess.modeLabel || '저장된 기록'].filter(Boolean).join(' · ');
   if($('editMemo')) $('editMemo').value = sess.memo || '';
   if($('editMin')) $('editMin').value = String(editState.minutes);
   if($('editHint')) $('editHint').textContent = (sess.ms % 60000 === 0) ? '' : ('원래 기록 ' + fmtSessionDur(sess.ms) + ' · 시간을 바꾸지 않으면 그대로 둬요');
@@ -2548,6 +2588,105 @@ function submitEditSession(){
   renderToday();
   toast('기록을 고쳤어요');
   return { ok:true, id: id, patch: patch };
+}
+
+/* 기록 직접 추가 (v0.18)
+   - 타이머 없이 공부한 시간(학원 수업·교재 풀이 등)을 기록에 더한다.
+   - 날짜 기본값은 지금 보고 있는 날(오늘 또는 날짜 스트립에서 고른 날)이고, 모달에서 바꿀 수 있다.
+   - mode 'manual' → 목록·카드에는 '직접 추가'로 표시된다. 오늘로 넣으면 오늘 목표에도 반영된다. */
+const ADD_MAX_MIN = 720;       // 직접 추가할 수 있는 최대 공부 시간(분) = 12시간
+let addState = null;           // { subject, date } — 추가 중인 기록
+
+function buildAddSubjects(){
+  const box = $('addSubjects');
+  if(!box) return;
+  box.innerHTML = '';
+  if(!addState) return;
+  allSubjects().forEach((x) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gchip esub';
+    b.dataset.subject = x.key;
+    b.setAttribute('aria-pressed', String(x.key === addState.subject));
+    b.innerHTML = '<i style="background:' + x.color + '"></i>' + escapeHtml(x.key);
+    b.addEventListener('click', () => selectAddSubject(x.key));
+    box.appendChild(b);
+  });
+}
+function selectAddSubject(key){
+  if(!addState) return null;
+  addState.subject = String(key || '');
+  const box = $('addSubjects');
+  if(box && box.children){
+    for(let i = 0; i < box.children.length; i++){
+      const b = box.children[i];
+      if(b && b.setAttribute) b.setAttribute('aria-pressed', String(b.dataset && b.dataset.subject === addState.subject));
+    }
+  }
+  return addState.subject;
+}
+function openAddSession(dayKey){
+  const key = (dayKey && examDateValid(dayKey)) ? dayKey : (state.viewDay || todayKey());
+  const db = DB.load();
+  const subj = (state.subject && allSubjects(db).some(x => x.key === state.subject)) ? state.subject : '수학';
+  addState = { subject: subj, date: key };
+  if($('addDate')) $('addDate').value = key;
+  if($('addMemo')) $('addMemo').value = '';
+  if($('addMin')) $('addMin').value = '25';
+  if($('addMsg')){
+    $('addMsg').textContent = '';
+    if($('addMsg').classList && $('addMsg').classList.remove) $('addMsg').classList.remove('err');
+  }
+  buildAddSubjects();
+  openModalEl('addModal');
+  return addState;
+}
+function closeAddModal(){
+  addState = null;
+  closeModalEl('addModal');
+}
+function submitAddSession(){
+  if(!addState) return { ok:false, reason:'none' };
+  const msg = $('addMsg');
+  const fail = (reason, text) => {
+    if(msg){
+      msg.textContent = text;
+      if(msg.classList && msg.classList.add) msg.classList.add('err');
+    }
+    return { ok:false, reason:reason };
+  };
+  const date = String(($('addDate') && $('addDate').value) || '').trim();
+  if(!examDateValid(date)) return fail('date', '날짜를 정확히 골라 주세요');
+  const today = todayKey();
+  if(date > today) return fail('future', '오늘 이전 날짜에만 기록을 추가할 수 있어요');
+  const minutes = parseInt(($('addMin') && $('addMin').value) || '', 10);
+  if(!isFinite(minutes) || minutes < 1 || minutes > ADD_MAX_MIN){
+    return fail('minutes', '공부 시간은 1~' + ADD_MAX_MIN + '분 사이로 적어 주세요');
+  }
+  const memo = String(($('addMemo') && $('addMemo').value) || '').trim().slice(0, 40);
+  const now = new Date();
+  const isToday = date === today;
+  const atDate = isToday ? now : new Date(date + 'T12:00:00');
+  const rec = {
+    id: 's' + now.getTime() + Math.floor(Math.random()*1000),
+    date: date,
+    at: atDate.toISOString(),
+    atLabel: isToday ? clockHM(now) : '',
+    subject: addState.subject || '자율',
+    memo: memo,
+    mode: 'manual',
+    modeLabel: '직접 추가',
+    theme: state.theme,
+    ms: minutes * 60000
+  };
+  DB.addSession(rec);
+  addState = null;
+  closeModalEl('addModal');
+  state.viewDay = date;
+  state.followToday = isToday;
+  renderToday();
+  toast('기록을 추가했어요');
+  return { ok:true, id: rec.id, rec: rec };
 }
 
 function renderToday(){
@@ -2595,7 +2734,7 @@ function renderToday(){
     t1.textContent = s.subject + (s.memo ? ' · ' + s.memo : '');
     const t2 = document.createElement('div');
     t2.className = 't2';
-    t2.textContent = (s.atLabel || '') + ' · ' + (s.modeLabel || '');
+    t2.textContent = [s.atLabel, s.modeLabel].filter(Boolean).join(' · ');
     txt.appendChild(t1); txt.appendChild(t2);
 
     const dur = document.createElement('span');
@@ -3550,7 +3689,7 @@ function renderAccountUI(){
 
 /* 모달 열기/닫기 (카드 모달과 함께 한 곳에서 관리) */
 function anyModalOpen(){
-  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal'].some(function(id){
+  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal'].some(function(id){
     const m = $(id);
     return !!(m && m.classList && m.classList.contains('open'));
   });
@@ -4101,6 +4240,18 @@ function bind(){
   });
   $('editMin').addEventListener('keydown', (e) => {
     if(e && (e.key === 'Enter' || e.keyCode === 13)){ if(e.preventDefault) e.preventDefault(); submitEditSession(); }
+  });
+  // 기록 직접 추가 (v0.18)
+  $('addRecBtn').addEventListener('click', () => openAddSession());
+  $('closeAdd').addEventListener('click', closeAddModal);
+  $('addModal').addEventListener('click', (e) => { if(e.target === $('addModal')) closeAddModal(); });
+  $('addSave').addEventListener('click', submitAddSession);
+  $('addCancel').addEventListener('click', closeAddModal);
+  $('addMemo').addEventListener('keydown', (e) => {
+    if(e && (e.key === 'Enter' || e.keyCode === 13)){ if(e.preventDefault) e.preventDefault(); submitAddSession(); }
+  });
+  $('addMin').addEventListener('keydown', (e) => {
+    if(e && (e.key === 'Enter' || e.keyCode === 13)){ if(e.preventDefault) e.preventDefault(); submitAddSession(); }
   });
   $('cardBtn').addEventListener('click', () => {
     const db = DB.load();
