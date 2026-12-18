@@ -462,6 +462,15 @@
   .dlg .authmsg.ok{color:#8ae0c0}
   body.light .dlg .authmsg.ok{color:#1e7d5a}
   .dlg .btn[disabled]{opacity:.55;cursor:default}
+  /* 구글 소셜 로그인 버튼 (v0.14) — 브랜드 가이드에 맞춰 밝은 테마에서도 흰 배경·어두운 글자 고정 */
+  .dlg .btn.google{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:12px 14px;
+    font-size:14px;font-weight:650;border-radius:13px;color:#1f1f1f;background:#fff;border:1px solid rgba(40,40,60,.20);
+    box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .dlg .btn.google:hover{background:#f7f7f9}
+  .dlg .btn.google svg{width:18px;height:18px;flex:none;display:block}
+  body.light .dlg .btn.google{color:#1f1f1f;background:#fff;border-color:rgba(40,40,60,.22)}
+  .dlg .orline{display:flex;align-items:center;gap:10px;margin:12px 0 2px;font-size:11px;color:var(--dim2);font-weight:600}
+  .dlg .orline::before,.dlg .orline::after{content:'';flex:1;height:1px;background:var(--line)}
   .dlg .acctname{font-size:16px;font-weight:750;margin:0 0 2px;word-break:break-all}
   .dlg .acctmail{font-size:12px;color:var(--dim);margin:0 0 10px;word-break:break-all}
   .dlg .acctrow{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:8px 0;border-bottom:1px dashed var(--line)}
@@ -606,7 +615,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.13 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.14 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -634,6 +643,11 @@
     <button class="dlgx" id="closeAuth" type="button" aria-label="닫기">✕</button>
     <h2 id="authTitle">로그인</h2>
     <p class="sub">로그인하면 이 기기의 기록이 클라우드와 합쳐져 다른 기기에서도 이어져요. 로그인하지 않아도 지금처럼 바로 쓸 수 있어요.</p>
+    <button class="btn wide google" id="googleBtn" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
+      <span>Google로 계속하기</span>
+    </button>
+    <div class="orline"><span>또는 이메일로</span></div>
     <div class="tabs" role="tablist" aria-label="로그인 / 회원가입">
       <button class="tab" id="tabSignin" role="tab" type="button" aria-selected="true">로그인</button>
       <button class="tab" id="tabSignup" role="tab" type="button" aria-selected="false">회원가입</button>
@@ -655,7 +669,7 @@
       <button class="btn primary wide" id="authSubmit" type="submit">로그인</button>
     </form>
     <button class="linkbtn" id="forgotPwBtn" type="button">비밀번호를 잊었어요</button>
-    <p class="note">비밀번호는 Supabase 인증에만 저장되고 모멘트타이머는 읽을 수 없어요. 가입하면 바로 로그인되어 이 기기의 기록이 합쳐져요. 자세한 내용은 푸터의 ‘개인정보 안내’를 봐 주세요.</p>
+    <p class="note">비밀번호는 Supabase 인증에만 저장되고 모멘트타이머는 읽을 수 없어요. Google로 계속하기를 누르면 Google 계정의 이메일·이름만 받아 계정 표시에 써요. 가입하면 바로 로그인되어 이 기기의 기록이 합쳐져요. 자세한 내용은 푸터의 ‘개인정보 안내’를 봐 주세요.</p>
   </div>
 </div>
 
@@ -709,7 +723,8 @@
       <h3>수집하는 정보</h3>
       <ul>
         <li><b>이메일 주소</b> — 로그인 계정 식별</li>
-        <li><b>비밀번호</b> — Supabase 인증에 암호화 보관(모멘트타이머는 읽을 수 없음)</li>
+        <li><b>비밀번호</b> — 이메일 로그인 시 Supabase 인증에 암호화 보관(모멘트타이머는 읽을 수 없음)</li>
+        <li><b>Google 로그인 정보</b> — Google로 로그인하면 Google 계정의 이메일·이름·프로필 사진 주소를 제공받아 계정 식별과 화면 표시에 사용해요</li>
         <li><b>닉네임(선택)</b> — 화면 표시용</li>
         <li><b>공부 기록</b> — 날짜·시각·공부 시간·과목·한 줄 메모</li>
         <li><b>설정</b> — 테마·목표 시간·커스텀 과목·소리 설정 등</li>
@@ -2966,7 +2981,8 @@ const Cloud = {
   applying: false,
   authSub: null,
   recovery: false,     // 비밀번호 재설정 링크로 들어온 상태 (v0.13)
-  resetBusy: false     // 재설정 메일 요청 중복 방지 (v0.13)
+  resetBusy: false,    // 재설정 메일 요청 중복 방지 (v0.13)
+  oauthBusy: false     // Google 로그인 리디렉트 요청 중복 방지 (v0.14)
 };
 
 // 클라우드로 보내지 않는 기기 전용 설정(지금 진행 중인 타이머)
@@ -3201,6 +3217,38 @@ function submitAuth(){
   return true;
 }
 
+/* Google 소셜 로그인 (v0.14)
+   Supabase Auth 의 Google 제공자로 리디렉트한다. 돌아올 때는 detectSessionInUrl 이
+   해시의 토큰을 읽어 SIGNED_IN 이벤트 → handleCloudSession → 클라우드 병합으로 이어진다. */
+function startGoogleSignIn(){
+  if(!Cloud.client){
+    setAuthMsg('지금은 로그인 서버에 연결할 수 없어요 · 잠시 후 다시 시도해 주세요', 'err');
+    return false;
+  }
+  if(Cloud.oauthBusy) return false;
+  Cloud.oauthBusy = true;
+  const btn = $('googleBtn');
+  if(btn) btn.disabled = true;
+  setAuthMsg('', '');
+  const options = { queryParams: { prompt: 'select_account' } };
+  const redirectTo = authRedirectUrl();
+  if(redirectTo) options.redirectTo = redirectTo;
+  const done = function(msg){
+    Cloud.oauthBusy = false;
+    if(btn) btn.disabled = false;
+    if(msg) setAuthMsg(msg, 'err');
+  };
+  try{
+    const res = Cloud.client.auth.signInWithOAuth({ provider: 'google', options: options });
+    if(res && typeof res.then === 'function'){
+      res.then(function(r){
+        if(r && r.error) throw r.error;
+      }).catch(function(err){ done(cloudErrText(err)); });
+    }
+  }catch(err){ done(cloudErrText(err)); }
+  return true;
+}
+
 /* 비밀번호 재설정 (v0.13)
    ① 로그인 모달의 ‘비밀번호를 잊었어요’ → 가입한 이메일로 재설정 메일 전송
    ② 메일의 링크로 들어오면 Supabase 가 PASSWORD_RECOVERY 이벤트를 보내고,
@@ -3303,12 +3351,19 @@ function submitReset(){
 }
 
 /* 로그인 상태 처리 */
+/* 세션 사용자에서 표시용 정보를 뽑는다 (v0.14: Google 사용자는 user_metadata.name·full_name 사용) */
+function cloudUserInfo(u){
+  const meta = (u && u.user_metadata) || {};
+  const pick = function(v){ return (typeof v === 'string') ? v.trim() : ''; };
+  let nick = pick(meta.nickname) || pick(meta.name) || pick(meta.full_name) || pick(meta.preferred_username);
+  if(nick.length > 24) nick = nick.slice(0, 24);
+  return { id: u.id, email: u.email || '', nickname: nick };
+}
 function handleCloudSession(session, opts){
   const u = session && session.user;
   if(!u || !u.id) return;
-  const meta = u.user_metadata || {};
   const same = !!(Cloud.user && Cloud.user.id === u.id);
-  Cloud.user = { id: u.id, email: u.email || '', nickname: (typeof meta.nickname === 'string' ? meta.nickname : '') };
+  Cloud.user = cloudUserInfo(u);
   if(same && !(opts && opts.force)){ renderAccountUI(); return; }
   Cloud.lastSync = 0; Cloud.error = '';
   renderAccountUI();
@@ -3323,6 +3378,19 @@ function handleCloudSignedOut(){
   if(Cloud.pushTimer){ clearTimeout(Cloud.pushTimer); Cloud.pushTimer = null; }
   renderAccountUI();
 }
+/* OAuth 리디렉트로 돌아온 주소창의 토큰 해시(#access_token=…)를 지운다 (v0.14) */
+function clearAuthHash(){
+  try{
+    if(typeof location !== 'undefined' && location && location.hash &&
+       /(?:access_token|refresh_token|error_description)=/.test(location.hash)){
+      if(typeof history !== 'undefined' && history && history.replaceState){
+        history.replaceState(null, '', location.pathname + (location.search || ''));
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+}
 /* Supabase 인증 이벤트 처리 (v0.13): 비밀번호 재설정 링크(PASSWORD_RECOVERY)면 새 비밀번호 모달을 연다 */
 function handleAuthEvent(event, session){
   if(event === 'PASSWORD_RECOVERY'){
@@ -3331,6 +3399,7 @@ function handleAuthEvent(event, session){
     openResetModal();
     return 'recovery';
   }
+  if(event === 'SIGNED_IN') clearAuthHash();
   if(session && session.user) handleCloudSession(session);
   else if(event === 'SIGNED_OUT') handleCloudSignedOut();
   return event || '';
@@ -3546,6 +3615,7 @@ function bind(){
   $('tabSignin').addEventListener('click', () => setAuthMode('signin'));
   $('tabSignup').addEventListener('click', () => setAuthMode('signup'));
   $('authForm').addEventListener('submit', (e) => { if(e && e.preventDefault) e.preventDefault(); submitAuth(); });
+  $('googleBtn').addEventListener('click', startGoogleSignIn);
   $('forgotPwBtn').addEventListener('click', requestPasswordReset);
   $('closeReset').addEventListener('click', closeResetModal);
   $('resetModal').addEventListener('click', (e) => { if(e.target === $('resetModal')) closeResetModal(); });
