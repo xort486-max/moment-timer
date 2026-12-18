@@ -9,6 +9,13 @@
 <link rel="canonical" href="https://xort486-max.github.io/moment-timer/">
 <!-- 파비콘: 이미지 파일 없이 SVG를 data URL로 인라인 (외부 요청 0) -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232b1144'/%3E%3Cstop offset='1' stop-color='%2311061c'/%3E%3C/linearGradient%3E%3ClinearGradient id='ring' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e6b8ff'/%3E%3Cstop offset='1' stop-color='%238fb8ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23bg)'/%3E%3Ccircle cx='32' cy='32' r='17.5' fill='none' stroke='url(%23ring)' stroke-width='4.5'/%3E%3Cpath d='M32 21.5V33l8 5.2' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='2.6' fill='%23ffffff'/%3E%3C/svg%3E">
+<!-- 아이폰 사파리: 공유 → '홈 화면에 추가'로 앱처럼 열기 (v0.8) -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="모멘트타이머">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="모멘트타이머">
 <meta property="og:title" content="모멘트타이머 · 공부가 끝난 순간, 스토리 한 장">
@@ -371,6 +378,25 @@
     .theme .em{font-size:20px}
     .panel{padding:20px}
   }
+
+  /* ══ 집중 모드(미니멀 뷰, v0.8) — 설정·오늘 패널을 접고 배경·큰 타이머·사운드 컨트롤만 남긴다 ══ */
+  .hactions{display:flex;align-items:center;gap:6px;flex:none}
+  body.focusmode .shell{max-width:640px}
+  body.focusmode .opt{display:none !important}
+  body.focusmode #todayPanel{display:none !important}
+  body.focusmode .grid{grid-template-columns:1fr;gap:10px}
+  body.focusmode .panel{background:rgba(13,13,20,.30);box-shadow:none}
+  body.light.focusmode .panel{background:linear-gradient(168deg,rgba(255,255,255,.66),rgba(255,255,255,.46));box-shadow:0 10px 30px rgba(74,60,44,.10)}
+  body.focusmode .clockbox{padding:38px 6px 8px}
+  body.focusmode .clock{font-size:clamp(78px, 21vw, 170px);margin:10px 0 4px}
+  body.focusmode .clocksub{font-size:13.5px}
+  body.focusmode .bar{margin:20px 4px 6px}
+  body.focusmode .actions{margin-top:20px}
+  body.focusmode .sndgrid{margin-top:0}
+  body.focusmode .vol{margin-top:14px}
+  /* 집중 모드 버튼이 켜진 상태 표시 */
+  .hbtn[aria-pressed="true"]{border-color:rgba(255,255,255,.34);background:rgba(255,255,255,.16)}
+  body.light .hbtn[aria-pressed="true"]{background:rgba(43,42,51,.10);border-color:rgba(43,42,51,.30)}
 </style>
 </head>
 <body>
@@ -386,14 +412,17 @@
         <span>moment timer</span>
       </div>
     </div>
-    <button class="hbtn" id="soundToggle" aria-pressed="false" title="사운드 켜기/끄기">🔈 <span id="soundToggleText">소리 끔</span></button>
+    <div class="hactions">
+      <button class="hbtn" id="focusToggle" aria-pressed="false" aria-label="집중 모드 켜기" title="집중 모드 — 설정을 접고 타이머에만 집중 (F)">🧘 <span id="focusToggleText">집중 모드</span></button>
+      <button class="hbtn" id="soundToggle" aria-pressed="false" title="사운드 켜기/끄기">🔈 <span id="soundToggleText">소리 끔</span></button>
+    </div>
   </header>
 
   <div class="grid">
     <!-- LEFT: timer -->
     <div>
       <section class="panel" aria-label="타이머">
-        <div class="themes" id="themeRow"></div>
+        <div class="themes opt" id="themeRow"></div>
 
         <div class="clockbox">
           <div class="clocklabel" id="clockLabel">오늘의 집중</div>
@@ -402,37 +431,38 @@
         </div>
         <div class="bar"><i id="progress"></i></div>
 
-        <div class="modes" id="modeRow">
+        <div class="modes opt" id="modeRow">
           <button class="chip" data-mode="focus25" aria-pressed="true">25분 뽀모도로</button>
           <button class="chip" data-mode="focus50" aria-pressed="false">50분 집중</button>
           <button class="chip" data-mode="stopwatch" aria-pressed="false">자유 스톱워치</button>
           <button class="chip" data-mode="custom" aria-pressed="false">커스텀</button>
           <button class="chip" data-mode="break" aria-pressed="false">☕ 5분 휴식</button>
         </div>
-        <div class="custom" id="customRow" hidden>
+        <div class="custom opt" id="customRow" hidden>
           <input id="customMin" type="number" min="1" max="180" step="5" value="45" inputmode="numeric" aria-label="커스텀 분">
           <span>분 동안 집중</span>
         </div>
 
-        <div class="rowlabel">과목</div>
-        <div class="subjects" id="subjectRow"></div>
-        <div class="subjadd" id="subjAddRow" hidden>
+        <div class="rowlabel opt">과목</div>
+        <div class="subjects opt" id="subjectRow"></div>
+        <div class="subjadd opt" id="subjAddRow" hidden>
           <input id="subjInput" type="text" maxlength="8" placeholder="과목 이름 (최대 8자, 예: 한국사)" aria-label="새 과목 이름">
           <button class="btn ghost sm" id="subjAddBtn" type="button">추가</button>
           <button class="btn ghost sm" id="subjCancelBtn" type="button">취소</button>
         </div>
 
-        <div class="rowlabel">한 줄 기록</div>
-        <input class="memo" id="memo" maxlength="40" placeholder="오늘은 뭘 해냈나요? (선택)" aria-label="한 줄 메모">
+        <div class="rowlabel opt">한 줄 기록</div>
+        <input class="memo opt" id="memo" maxlength="40" placeholder="오늘은 뭘 해냈나요? (선택)" aria-label="한 줄 메모">
 
         <div class="actions">
           <button class="btn primary" id="startBtn">시작</button>
           <button class="btn ghost" id="resetBtn" title="초기화">초기화</button>
         </div>
-        <button class="btn ghost wide" id="cardBtn">📸 인증 카드 뽑기</button>
+        <button class="btn ghost wide opt" id="cardBtn">📸 인증 카드 뽑기</button>
         <button class="btn ghost wide" id="endBreakBtn" hidden>☕ 휴식 끝내고 집중으로</button>
-        <div class="kbdhint" aria-hidden="true"><kbd>Space</kbd> 시작 / 일시정지 <span class="sep">·</span> <kbd>R</kbd> 초기화 <span class="sep">·</span> <kbd>Esc</kbd> 카드 닫기</div>
-        <p class="hint">탭을 닫으면 타이머가 멈춰요. 화면을 켜 두고 집중하세요.<br>
+        <div class="kbdhint" aria-hidden="true"><kbd>Space</kbd> 시작 / 일시정지 <span class="sep">·</span> <kbd>R</kbd> 초기화 <span class="sep">·</span> <kbd>F</kbd> 집중 모드 <span class="sep">·</span> <kbd>Esc</kbd> 카드 닫기</div>
+        <p class="hint opt">탭을 닫으면 타이머가 멈춰요. 화면을 켜 두고 집중하세요.<br>
+          아이폰 사파리는 <b>공유 → ‘홈 화면에 추가’</b>를 누르면 앱처럼 열려요.<br>
           기록·카드는 <b>이 브라우저 안에서만</b> 처리되고 어디로도 전송되지 않아요.</p>
       </section>
     </div>
@@ -455,7 +485,7 @@
         <p class="hint">음원 파일 없이 브라우저가 직접 합성해요. 처음 한 번은 버튼을 눌러야 소리가 켜집니다.</p>
       </section>
 
-      <section class="panel" aria-label="오늘 기록">
+      <section class="panel" id="todayPanel" aria-label="오늘 기록">
         <div class="rowlabel" style="margin-top:0" id="todayLabel">오늘의 집중</div>
         <div class="streak off" id="streakBox" role="status" aria-live="polite" aria-label="연속 집중 일수">
           <span class="fl" aria-hidden="true">🔥</span>
@@ -480,7 +510,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.7 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    프로토타입 v0.8 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -1201,7 +1231,36 @@ function resetTimer(silent){
   if(!silent) toast('타이머를 초기화했어요');
 }
 
-/* 키보드 단축키: Space 시작/일시정지 · R 초기화 · Esc 카드 닫기
+/* 집중 모드(미니멀 뷰, v0.8)
+   - 타이머에 집중할 때 설정 패널(테마·모드·과목·메모)과 오늘 패널을 접고
+     배경 애니메이션·큰 타이머·사운드 컨트롤만 남긴다.
+   - 버튼(🧘 집중 모드) 또는 F 단축키로 켜고 끈다. 새로고침하면 기본 화면으로 열린다(저장하지 않음). */
+function isFocusMode(){
+  return !!(document.body && document.body.classList && document.body.classList.contains('focusmode'));
+}
+function setFocusMode(on){
+  const active = !!on;
+  if(document.body && document.body.classList){
+    if(active) document.body.classList.add('focusmode');
+    else document.body.classList.remove('focusmode');
+  }
+  const btn = $('focusToggle');
+  if(btn){
+    btn.setAttribute('aria-pressed', String(active));
+    btn.setAttribute('aria-label', active ? '집중 모드 끄기' : '집중 모드 켜기');
+    if(btn.firstChild) btn.firstChild.textContent = active ? '✕ ' : '🧘 ';
+  }
+  const txt = $('focusToggleText');
+  if(txt) txt.textContent = active ? '집중 끄기' : '집중 모드';
+  return active;
+}
+function toggleFocusMode(){
+  const on = setFocusMode(!isFocusMode());
+  toast(on ? '집중 모드 · 설정을 접었어요' : '일반 화면으로 돌아왔어요');
+  return on;
+}
+
+/* 키보드 단축키: Space 시작/일시정지 · R 초기화 · F 집중 모드 · Esc 카드 닫기
    - 입력창(한 줄 기록·커스텀 분)에 포커스가 있으면 동작하지 않는다.
    - Space는 포커스된 버튼이 있으면 브라우저 기본 동작에 맡긴다(중복 실행 방지).
    - 기록이 진행 중일 때 R은 한 번 더 눌러야 초기화된다(실수로 기록을 잃지 않도록). */
@@ -1238,6 +1297,11 @@ function handleKey(e){
   if((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && !e.altKey){
     if(e.preventDefault) e.preventDefault();
     return requestReset();
+  }
+  if((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey){
+    if(e.preventDefault) e.preventDefault();
+    toggleFocusMode();
+    return isFocusMode() ? 'focus' : 'unfocus';
   }
   return '';
 }
@@ -1992,6 +2056,16 @@ function drawCard(c, d){
 
 let lastCardURL = null;
 
+/* 카드 저장·공유 안내 문구 (v0.8) — 기기에 맞는 가장 빠른 방법을 보여준다 */
+function isIosDevice(ua){
+  return /iPhone|iPad|iPod/i.test(String(ua || ''));
+}
+function cardGuideText(ua){
+  if(isIosDevice(ua)) return '아이폰은 ‘공유 → 이미지 저장’이 가장 빨라요 · 카드를 길게 눌러 저장도 돼요';
+  if(/Android/i.test(String(ua || ''))) return '‘저장’을 누르면 사진 앱에 PNG로 저장돼요 · ‘공유’로 스토리에 바로 올려도 돼요';
+  return '‘저장’을 누르면 PNG로 내려받아요 · ‘공유’는 지원 기기에서 열려요';
+}
+
 function buildCard(sample){
   const canvas = document.createElement('canvas');
   canvas.width = CARD_W;
@@ -2014,7 +2088,7 @@ function openCard(sample, note){
   $('sampleCard').textContent = built.data.sample ? '내 기록으로 보기' : '샘플 카드로 보기';
   $('cardNote').textContent = note || (built.data.sample
     ? '지금은 샘플이에요 · 25분만 채우면 내 기록으로 바뀝니다'
-    : '아이폰은 ‘공유 → 이미지 저장’이 가장 빨라요');
+    : cardGuideText(typeof navigator !== 'undefined' && navigator ? navigator.userAgent : ''));
   document.body.style.overflow = 'hidden';
 }
 function closeCard(){
@@ -2302,6 +2376,7 @@ function restore(){
 function bind(){
   $('startBtn').addEventListener('click', startTimer);
   $('resetBtn').addEventListener('click', () => resetTimer(false));
+  $('focusToggle').addEventListener('click', () => toggleFocusMode());
   $('endBreakBtn').addEventListener('click', () => { closeCard(); endBreak(true); });
   $('cardBtn').addEventListener('click', () => {
     const db = DB.load();
@@ -2386,6 +2461,7 @@ function bind(){
 function init(){
   DB.probe();
   restore();
+  setFocusMode(false);   // 로드 시에는 항상 일반 화면 (집중 모드는 저장하지 않는다)
   buildThemeButtons();
   buildSubjectButtons();
   buildGoalChips();

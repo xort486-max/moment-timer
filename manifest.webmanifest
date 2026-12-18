@@ -1,0 +1,17 @@
+{
+  "name": "모멘트타이머 · 공부가 끝난 순간, 스토리 한 장",
+  "short_name": "모멘트타이머",
+  "description": "설치 없이 3초에 시작하는 감성 공부 타이머. 끝나면 인스타 스토리 9:16 인증 카드가 자동으로 나옵니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06060a",
+  "theme_color": "#0a0a12",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
