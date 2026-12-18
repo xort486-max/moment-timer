@@ -1460,7 +1460,7 @@ function setGoal(min){
   state.goalMin = n <= 0 ? 0 : Math.min(720, n);
   DB.patchSettings({ goalMin: state.goalMin });
   renderToday();
-  if(state.goalMin > 0) toast('오늘 목표 ' + goalLabel(state.goalMin) + '로 정했어요');
+  if(state.goalMin > 0) toast('오늘 목표를 ' + goalLabel(state.goalMin) + '으로 정했어요');
   else toast('오늘 목표를 해제했어요');
   return state.goalMin;
 }
