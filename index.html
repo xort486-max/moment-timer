@@ -121,6 +121,9 @@
     color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:10px 12px;text-align:center}
   .custom input:focus{outline:none;border-color:rgba(255,255,255,.4)}
   .custom span{font-size:12px;color:var(--dim)}
+  /* ── 타이머 옵션 (v0.9): 종료 알림음 · 자동 이어가기 ── */
+  .opts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .opts .chip{font-size:11.5px;padding:8px 11px}
 
   /* ── subjects + memo ── */
   .rowlabel{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2);font-weight:700;margin:16px 2px 8px}
@@ -442,6 +445,10 @@
           <input id="customMin" type="number" min="1" max="180" step="5" value="45" inputmode="numeric" aria-label="커스텀 분">
           <span>분 동안 집중</span>
         </div>
+        <div class="opts opt" id="optRow" role="group" aria-label="타이머 옵션">
+          <button class="chip" id="optChime" type="button" aria-pressed="true" title="집중이 끝날 때 부드러운 차임 소리가 울려요">🔔 종료 알림음</button>
+          <button class="chip" id="optAutoNext" type="button" aria-pressed="false" title="집중이 끝나면 ☕ 5분 휴식, 휴식이 끝나면 다음 집중을 자동으로 시작해요">🔄 자동 이어가기</button>
+        </div>
 
         <div class="rowlabel opt">과목</div>
         <div class="subjects opt" id="subjectRow"></div>
@@ -510,7 +517,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.8 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    프로토타입 v0.9 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -710,7 +717,10 @@ const state = {
   // 휴식이 끝나면 돌아갈 집중 모드
   lastFocus: 'focus25',
   // 오늘 목표 시간(분). 0이면 목표 미설정
-  goalMin: 0
+  goalMin: 0,
+  // 종료 알림음(기본 켜짐) · 자동 이어가기(기본 꺼짐, opt-in)
+  chime: true,
+  autoNext: false
 };
 
 function modeDuration(){
@@ -1207,7 +1217,7 @@ function startTimer(){
   state.startedAt = Date.now();
   $('startBtn').textContent = state.mode === 'stopwatch' ? '종료' : '일시정지';
   renderClock();
-  if(state.sound) Sound.ensure();
+  if(state.sound || chimeEnabled()) Sound.ensure();   // 사용자 제스처 안에서 오디오 컨텍스트 준비(종료 차임용)
   if(!tickId){
     tickId = setInterval(() => {
       if(!state.running) return;
@@ -1316,10 +1326,17 @@ function endBreak(manual){
   state.running = false;
   state.acc = 0;
   state.finishing = false;
-  if(state.sound) Sound.chime();
-  setMode(state.lastFocus || 'focus25');
+  if(chimeEnabled()) Sound.chime();
+  const back = state.lastFocus || 'focus25';
+  setMode(back);
   $('startBtn').textContent = '시작';
   renderClock();
+  // 자동 이어가기(opt-in): 휴식이 자연 종료되면 다음 집중을 자동으로 시작
+  if(!manual && autoNextEnabled()){
+    startTimer();
+    toast('휴식 끝! ' + MODES[back].label + ' 자동으로 시작했어요');
+    return;
+  }
   toast(manual ? '휴식을 마쳤어요 · 이어서 집중해볼까요' : '휴식 끝! 이어서 집중해볼까요');
 }
 
@@ -1359,7 +1376,7 @@ function finishTimer(manual){
   DB.addSession(rec);
   const goalAfter = goalInfo(DB.load(), now);
   const goalJustDone = goalAfter.goalMin > 0 && goalAfter.achieved && !goalBefore;
-  if(state.sound) Sound.chime();
+  if(chimeEnabled()) Sound.chime();
   state.acc = 0;
   state.duration = modeDuration();
   state.finishing = false;
@@ -1375,6 +1392,13 @@ function finishTimer(manual){
   else if(pomodoro) note = '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요';
   if(goalJustDone && pomodoro) note += ' · ☕ 5분 휴식도 골라봐요';
   openCard(false, note);
+  // 자동 이어가기(opt-in): 집중이 자연 종료되면 5분 휴식을 자동으로 시작(카드 모달 뒤에서 진행)
+  if(pomodoro && !manual && autoNextEnabled()){
+    setMode('break');
+    startTimer();
+    toast((goalJustDone ? '🎯 오늘 목표 달성! ' : '집중 완료! ') + '☕ 5분 휴식이 자동으로 시작됐어요');
+    return;
+  }
   if(goalJustDone) toast('🎯 오늘 목표 달성! 카드가 나왔어요');
   else toast(manual ? '세션을 기록했어요'
     : (pomodoro ? '집중 완료! 카드가 나왔어요 · 5분 쉬어볼까요?' : '집중 완료! 카드가 나왔어요'));
@@ -2221,6 +2245,33 @@ function buildSubjectButtons(){
   row.appendChild(add);
 }
 
+/* 타이머 옵션 (v0.9)
+   - 🔔 종료 알림음(기본 켜짐): 타이머가 끝날 때 차임 소리를 낸다. 배경 사운드를 켜지 않아도 들린다.
+   - 🔄 자동 이어가기(기본 꺼짐): 집중이 자연 종료되면 5분 휴식을, 휴식이 끝나면 다음 집중을 자동으로 시작한다.
+     기본값이 꺼져 있어 사용자가 켤 때만 작동한다(휴식을 강요하지 않는다). */
+function chimeEnabled(){ return state.chime !== false; }
+function autoNextEnabled(){ return state.autoNext === true; }
+function updateOptUI(){
+  const c = $('optChime'), a = $('optAutoNext');
+  if(c) c.setAttribute('aria-pressed', String(chimeEnabled()));
+  if(a) a.setAttribute('aria-pressed', String(autoNextEnabled()));
+}
+function toggleChime(){
+  state.chime = !chimeEnabled();
+  DB.patchSettings({ chime: state.chime });
+  updateOptUI();
+  if(state.chime) Sound.chime();   // 켤 때 미리 들어보기
+  toast(state.chime ? '종료 알림음을 켰어요' : '종료 알림음을 껐어요');
+  return state.chime;
+}
+function toggleAutoNext(){
+  state.autoNext = !autoNextEnabled();
+  DB.patchSettings({ autoNext: state.autoNext });
+  updateOptUI();
+  toast(state.autoNext ? '자동 이어가기 켬 · 집중이 끝나면 5분 휴식이 자동으로 시작돼요' : '자동 이어가기를 껐어요');
+  return state.autoNext;
+}
+
 function setMode(mode){
   if(state.running){
     toast('잠시 멈춘 뒤에 모드를 바꿔 주세요');
@@ -2370,6 +2421,8 @@ function restore(){
   if(typeof s.customMin === 'number') state.customMin = s.customMin;
   if(typeof s.volume === 'number') state.volume = Math.min(1, Math.max(0, s.volume));
   if(typeof s.goalMin === 'number' && isFinite(s.goalMin)) state.goalMin = Math.max(0, Math.min(720, Math.round(s.goalMin)));
+  state.chime = s.chime !== false;        // 기본 켜짐
+  state.autoNext = s.autoNext === true;   // 기본 꺼짐(opt-in)
   state.sound = null; // 자동재생 금지 → 매번 사용자가 켬
 }
 
@@ -2377,6 +2430,8 @@ function bind(){
   $('startBtn').addEventListener('click', startTimer);
   $('resetBtn').addEventListener('click', () => resetTimer(false));
   $('focusToggle').addEventListener('click', () => toggleFocusMode());
+  $('optChime').addEventListener('click', () => toggleChime());
+  $('optAutoNext').addEventListener('click', () => toggleAutoNext());
   $('endBreakBtn').addEventListener('click', () => { closeCard(); endBreak(true); });
   $('cardBtn').addEventListener('click', () => {
     const db = DB.load();
@@ -2478,6 +2533,7 @@ function init(){
   $('vol').value = String(Math.round(state.volume*100));
   $('volVal').textContent = String(Math.round(state.volume*100));
   updateSoundUI();
+  updateOptUI();
 
   state.duration = modeDuration();
   renderClock();
