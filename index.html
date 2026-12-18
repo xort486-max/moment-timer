@@ -36,6 +36,8 @@
     --radius:26px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* hidden 속성이 클래스의 display 값에 밀리지 않게 한다(휴식 종료 버튼·커스텀 입력 등) */
+  [hidden]{display:none !important}
   html,body{margin:0;padding:0}
   body{
     min-height:100dvh;
