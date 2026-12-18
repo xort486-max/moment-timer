@@ -207,6 +207,37 @@
   .empty{font-size:12px;color:var(--dim2);text-align:center;padding:22px 10px;line-height:1.6;
     border:1px dashed rgba(255,255,255,.12);border-radius:14px}
 
+  /* ── 오늘 목표 + 달성률 (v0.7) ── */
+  .goal{margin:0 0 12px;padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.09)}
+  .goal.on{background:linear-gradient(135deg,rgba(143,184,255,.14),rgba(255,255,255,.04));border-color:rgba(143,184,255,.26)}
+  .goal.done{background:linear-gradient(135deg,rgba(255,176,102,.20),rgba(255,255,255,.05));border-color:rgba(255,176,102,.34)}
+  .goalhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .goalhead .glabel{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim2);font-weight:700}
+  .goalhead b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .goal.done .goalhead b{color:#ffb066}
+  .goalbar{height:5px;border-radius:99px;background:rgba(255,255,255,.10);margin:8px 0 6px;overflow:hidden}
+  .goalbar i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,rgba(255,255,255,.5),var(--accent));transition:width .35s ease}
+  .goal.done .goalbar i{background:linear-gradient(90deg,#ffcf8f,#ff9a52)}
+  .goalmsg{font-size:11px;color:var(--dim);font-weight:600;line-height:1.45;margin-bottom:8px}
+  .goalchips{display:flex;gap:5px;flex-wrap:wrap}
+  .gchip{border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.045);color:var(--dim);
+    font:inherit;font-size:11px;font-weight:650;padding:6px 9px;border-radius:9px;cursor:pointer;transition:.2s;
+    touch-action:manipulation}
+  .gchip:hover{color:var(--ink);background:rgba(255,255,255,.09)}
+  .gchip[aria-pressed="true"]{color:#0b0b12;background:rgba(255,255,255,.92);border-color:transparent}
+
+  /* ── 직접 추가한 과목 (v0.7) ── */
+  .subj .subjx{margin-left:1px;font-size:11px;font-weight:800;opacity:.55;padding:0 1px}
+  .subj .subjx:hover{opacity:1}
+  .subj.addsubj{border-style:dashed;color:var(--dim2)}
+  .subjadd{display:flex;gap:6px;margin-top:8px}
+  .subjadd input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;
+    color:var(--ink);font:inherit;font-size:13px;padding:10px 12px}
+  .subjadd input:focus{outline:none;border-color:rgba(255,255,255,.4)}
+  .btn.sm{padding:10px 12px;font-size:12.5px;border-radius:11px;font-weight:650}
+
   /* 지난 기록 날짜 스트립 — 최근 7일 중 하루를 눌러 그날 기록을 본다 */
   .daystrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:0 0 12px}
   .daystrip .day{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);color:var(--dim);
@@ -221,7 +252,7 @@
   body.light .daystrip .day:hover{background:#fff}
   body.light .daystrip .day.on{color:#fff8f2;background:#2b2a33;border-color:transparent}
   /* 아이폰 사파리: 더블탭 확대·누름 지연 없이 바로 반응 */
-  .btn,.chip,.subj,.snd,.hbtn,.theme,.daystrip .day{touch-action:manipulation}
+  .btn,.chip,.subj,.snd,.hbtn,.theme,.daystrip .day,.gchip{touch-action:manipulation}
   .btn,.chip,.subj,.snd,.hbtn{-webkit-user-select:none;user-select:none}
 
   /* ── modal ── */
@@ -298,6 +329,16 @@
   body.light .sitem .del{color:rgba(43,42,51,.38)}
   body.light .sitem .del:hover{color:#c2554f;background:rgba(43,42,51,.06)}
   body.light .empty{border-color:rgba(40,40,60,.16)}
+  body.light .goal{background:rgba(255,255,255,.58);border-color:rgba(40,40,60,.11)}
+  body.light .goal.on{background:linear-gradient(135deg,rgba(143,184,255,.22),rgba(255,255,255,.60));border-color:rgba(98,132,196,.28)}
+  body.light .goal.done{background:linear-gradient(135deg,rgba(240,180,138,.34),rgba(255,255,255,.62));border-color:rgba(194,118,74,.34)}
+  body.light .goal.done .goalhead b{color:#a85a26}
+  body.light .goalbar{background:rgba(43,42,51,.12)}
+  body.light .gchip{background:rgba(255,255,255,.62);border-color:rgba(40,40,60,.14);color:rgba(43,42,51,.74)}
+  body.light .gchip:hover{color:#2b2a33;background:rgba(255,255,255,.92)}
+  body.light .gchip[aria-pressed="true"]{color:#fff8f2;background:#2b2a33;border-color:transparent}
+  body.light .subjadd input{background:rgba(255,255,255,.72);border-color:rgba(40,40,60,.16)}
+  body.light .subjadd input:focus{background:#fff;border-color:rgba(40,40,60,.34)}
   body.light :focus-visible{outline-color:rgba(43,42,51,.55)}
   /* 테마 타일은 자체 스와치(어두운 그라데이션) 위에 놓이므로 밝은 글자를 유지 */
   body.light .theme{color:#f2f4f8}
@@ -375,6 +416,11 @@
 
         <div class="rowlabel">과목</div>
         <div class="subjects" id="subjectRow"></div>
+        <div class="subjadd" id="subjAddRow" hidden>
+          <input id="subjInput" type="text" maxlength="8" placeholder="과목 이름 (최대 8자, 예: 한국사)" aria-label="새 과목 이름">
+          <button class="btn ghost sm" id="subjAddBtn" type="button">추가</button>
+          <button class="btn ghost sm" id="subjCancelBtn" type="button">취소</button>
+        </div>
 
         <div class="rowlabel">한 줄 기록</div>
         <input class="memo" id="memo" maxlength="40" placeholder="오늘은 뭘 해냈나요? (선택)" aria-label="한 줄 메모">
@@ -418,6 +464,15 @@
         </div>
         <div class="daystrip" id="dayStrip" role="group" aria-label="지난 기록"></div>
         <div class="total"><b id="todayTotal">0분</b><small id="todayCount">세션 0개</small></div>
+        <div class="goal" id="goalBox" role="group" aria-label="오늘 목표">
+          <div class="goalhead">
+            <span class="glabel">🎯 오늘 목표</span>
+            <b id="goalPct">—</b>
+          </div>
+          <div class="goalbar" aria-hidden="true"><i id="goalFill"></i></div>
+          <div class="goalmsg" id="goalMsg">목표 시간을 고르면 오늘 달성률을 보여드려요</div>
+          <div class="goalchips" id="goalRow" role="group" aria-label="오늘 목표 시간 선택"></div>
+        </div>
         <div class="slist" id="sessionList"></div>
       </section>
     </div>
@@ -425,7 +480,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.6 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    프로토타입 v0.7 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -492,6 +547,9 @@ const MODES = {
   break:{ label:'☕ 5분 휴식', short:'휴식', ms:5*60000, rest:true }
 };
 const BREAK_MS = 5*60000;   // 뽀모도로 휴식 길이
+const GOAL_PRESETS = [30, 60, 120, 180, 240];   // 오늘 목표 선택지(분) — 0은 '없음'
+const MAX_CUSTOM_SUBJECTS = 8;                  // 직접 추가할 수 있는 과목 수
+const CUSTOM_SUBJ_COLORS = ['#ff9d7a','#7fd4ff','#c9a6ff','#ffd36e','#8fe0b4','#ff9cc8','#9fb2ff','#ffc08a'];
 const STORE_KEY = 'moment-timer-v1';
 const WEEKDAYS = ['일','월','화','수','목','금','토'];
 
@@ -620,7 +678,9 @@ const state = {
   viewDay: todayKey(),
   followToday: true,
   // 휴식이 끝나면 돌아갈 집중 모드
-  lastFocus: 'focus25'
+  lastFocus: 'focus25',
+  // 오늘 목표 시간(분). 0이면 목표 미설정
+  goalMin: 0
 };
 
 function modeDuration(){
@@ -1231,7 +1291,10 @@ function finishTimer(manual){
     theme: state.theme,
     ms: ms
   };
+  const goalBefore = goalInfo(DB.load(), now).achieved;
   DB.addSession(rec);
+  const goalAfter = goalInfo(DB.load(), now);
+  const goalJustDone = goalAfter.goalMin > 0 && goalAfter.achieved && !goalBefore;
   if(state.sound) Sound.chime();
   state.acc = 0;
   state.duration = modeDuration();
@@ -1243,8 +1306,13 @@ function finishTimer(manual){
   state.viewDay = todayKey(now);
   renderToday();
   const pomodoro = !manual && (state.mode === 'focus25' || state.mode === 'focus50' || state.mode === 'custom');
-  openCard(false, pomodoro ? '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요' : '');
-  toast(manual ? '세션을 기록했어요'
+  let note = '';
+  if(goalJustDone) note = '🎯 오늘 목표 ' + goalLabel(goalAfter.goalMin) + ' 달성!';
+  else if(pomodoro) note = '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요';
+  if(goalJustDone && pomodoro) note += ' · ☕ 5분 휴식도 골라봐요';
+  openCard(false, note);
+  if(goalJustDone) toast('🎯 오늘 목표 달성! 카드가 나왔어요');
+  else toast(manual ? '세션을 기록했어요'
     : (pomodoro ? '집중 완료! 카드가 나왔어요 · 5분 쉬어볼까요?' : '집중 완료! 카드가 나왔어요'));
 }
 
@@ -1368,6 +1436,155 @@ function renderDayStrip(db){
   }
 }
 
+/* ── 오늘 목표 + 달성률 (v0.7) ──
+   - 하루 목표 시간(분)을 정하면 오늘 누적 시간과 비교해 % 달성률을 보여준다.
+   - 목표는 강제가 아니라 스스로 정하는 기준이다(달성해도 타이머를 멈추지 않는다). */
+function goalLabel(min){
+  if(!min || min <= 0) return '';
+  return fmtDurKo(min * 60000);
+}
+function goalInfo(db, now){
+  const d = now || new Date();
+  const goalMin = state.goalMin > 0 ? state.goalMin : 0;
+  const sessions = (db || DB.load()).sessions || [];
+  const key = todayKey(d);
+  const total = (sessions || []).filter(s => s && s.date === key && typeof s.ms === 'number')
+    .reduce((a, s) => a + s.ms, 0);
+  const goalMs = goalMin * 60000;
+  const pct = goalMs > 0 ? Math.floor((total / goalMs) * 100) : 0;
+  const achieved = goalMs > 0 && total >= goalMs;
+  return { goalMin: goalMin, goalMs: goalMs, total: total, pct: pct, achieved: achieved };
+}
+function setGoal(min){
+  const n = Math.round(Number(min) || 0);
+  state.goalMin = n <= 0 ? 0 : Math.min(720, n);
+  DB.patchSettings({ goalMin: state.goalMin });
+  renderToday();
+  if(state.goalMin > 0) toast('오늘 목표 ' + goalLabel(state.goalMin) + '로 정했어요');
+  else toast('오늘 목표를 해제했어요');
+  return state.goalMin;
+}
+function buildGoalChips(){
+  const row = $('goalRow');
+  if(!row) return;
+  row.innerHTML = '';
+  const opts = GOAL_PRESETS.map(m => ({ min: m, label: goalLabel(m) }));
+  opts.push({ min: 0, label: '없음' });
+  opts.forEach((o) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gchip';
+    b.dataset.goal = String(o.min);
+    b.textContent = o.label;
+    b.addEventListener('click', () => setGoal(o.min));
+    row.appendChild(b);
+  });
+}
+function renderGoal(now){
+  const box = $('goalBox');
+  if(!box) return null;
+  const g = goalInfo(null, now);
+  const pctEl = $('goalPct'), fill = $('goalFill'), msg = $('goalMsg');
+  const totalText = g.total > 0 ? fmtDurKo(g.total) : '0분';
+  if(box.classList){ box.classList.remove('on'); box.classList.remove('done'); }
+  if(g.goalMin <= 0){
+    if(pctEl) pctEl.textContent = '—';
+    if(fill) fill.style.width = '0%';
+    if(msg) msg.textContent = '목표 시간을 고르면 오늘 달성률을 보여드려요';
+    box.setAttribute('aria-label', '오늘 목표 미설정');
+  }else{
+    if(box.classList){ box.classList.add('on'); if(g.achieved) box.classList.add('done'); }
+    if(pctEl) pctEl.textContent = g.achieved ? '달성 🎉' : g.pct + '%';
+    if(fill) fill.style.width = Math.min(100, g.pct) + '%';
+    if(msg){
+      msg.textContent = g.achieved
+        ? totalText + ' / ' + goalLabel(g.goalMin) + ' · ' + g.pct + '% 달성!'
+        : totalText + ' / ' + goalLabel(g.goalMin);
+    }
+    box.setAttribute('aria-label', '오늘 목표 ' + goalLabel(g.goalMin) + ' · ' + totalText +
+      ' 집중 · ' + g.pct + '%' + (g.achieved ? ' 달성' : ''));
+  }
+  const row = $('goalRow');
+  if(row && row.children){
+    for(let i = 0; i < row.children.length; i++){
+      const c = row.children[i];
+      c.setAttribute('aria-pressed', String(Number(c.dataset.goal) === g.goalMin));
+    }
+  }
+  return g;
+}
+
+/* ── 직접 추가한 과목 (v0.7) ──
+   - 기본 6과목(SUBJECTS)은 그대로 두고, 사용자가 자기 과목을 최대 8개까지 추가할 수 있다.
+   - 과목 이름·색은 settings.customSubjects에 저장되고 기본 6과목과 중복될 수 없다. */
+function customSubjects(db){
+  const s = (db || DB.load()).settings || {};
+  const arr = Array.isArray(s.customSubjects) ? s.customSubjects : [];
+  const out = [];
+  arr.forEach((x) => {
+    if(!x || typeof x.key !== 'string') return;
+    const key = x.key.trim().slice(0, 8);
+    if(!key || out.some(y => y.key === key) || SUBJECTS.some(b => b.key === key)) return;
+    out.push({
+      key: key,
+      color: (typeof x.color === 'string' && x.color) ? x.color : CUSTOM_SUBJ_COLORS[out.length % CUSTOM_SUBJ_COLORS.length],
+      custom: true
+    });
+  });
+  return out.slice(0, MAX_CUSTOM_SUBJECTS);
+}
+function allSubjects(db){
+  return SUBJECTS.concat(customSubjects(db));
+}
+function subjectColor(key){
+  const hit = allSubjects().find(x => x.key === key);
+  return hit ? hit.color : '#cfd6e6';
+}
+function sanitizeSubjectName(name){
+  return String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 8);
+}
+function closeSubjectForm(){
+  const form = $('subjAddRow'); if(form) form.hidden = true;
+  const inp = $('subjInput'); if(inp) inp.value = '';
+  const add = $('addSubjBtn'); if(add) add.setAttribute('aria-expanded', 'false');
+}
+function addCustomSubject(name){
+  const key = sanitizeSubjectName(name);
+  if(!key) return { ok:false, reason:'empty' };
+  if(allSubjects().some(x => x.key === key)) return { ok:false, reason:'dup', key:key };
+  const list = customSubjects();
+  if(list.length >= MAX_CUSTOM_SUBJECTS) return { ok:false, reason:'full' };
+  const color = CUSTOM_SUBJ_COLORS[list.length % CUSTOM_SUBJ_COLORS.length];
+  list.push({ key: key, color: color });
+  state.subject = key;
+  DB.patchSettings({ customSubjects: list, subject: key });
+  buildSubjectButtons();
+  closeSubjectForm();
+  renderClock();
+  return { ok:true, key:key, color:color };
+}
+function removeCustomSubject(name){
+  const list = customSubjects().filter(x => x.key !== name);
+  const patch = { customSubjects: list };
+  if(state.subject === name){
+    state.subject = SUBJECTS[0].key;
+    patch.subject = state.subject;
+  }
+  DB.patchSettings(patch);
+  buildSubjectButtons();
+  renderClock();
+  return true;
+}
+function submitCustomSubject(){
+  const inp = $('subjInput');
+  const res = addCustomSubject(inp ? inp.value : '');
+  if(res.ok){ toast('‘' + res.key + '’ 과목을 추가했어요'); return res; }
+  if(res.reason === 'empty') toast('과목 이름을 적어주세요');
+  else if(res.reason === 'dup') toast('이미 있는 과목이에요');
+  else if(res.reason === 'full') toast('과목은 최대 ' + MAX_CUSTOM_SUBJECTS + '개까지 추가할 수 있어요');
+  return res;
+}
+
 function renderToday(){
   const db = DB.load();
   if(state.followToday !== false) state.viewDay = todayKey();
@@ -1376,6 +1593,7 @@ function renderToday(){
   const day = db.sessions.filter(s => s.date === key);
   renderStreak();
   renderDayStrip(db);
+  renderGoal();
   const label = $('todayLabel');
   if(label) label.textContent = dayPanelLabel(key);
   const total = day.reduce((a, s) => a + s.ms, 0);
@@ -1398,8 +1616,7 @@ function renderToday(){
 
     const dot = document.createElement('span');
     dot.className = 'dot';
-    const subj = SUBJECTS.find(x => x.key === s.subject);
-    dot.style.background = subj ? subj.color : '#cfd6e6';
+    dot.style.background = subjectColor(s.subject);
 
     const txt = document.createElement('div');
     txt.className = 'txt';
@@ -1496,7 +1713,8 @@ function cardData(sample){
       theme: state.theme, date: now,
       totalMs: 85*60000, subject: '수학', modeLabel: '50분 집중',
       sessions: 3, memo: '미적분 20문제, 끝까지 해냈다', sample: true,
-      streak: { current: 4, best: 9, totalDays: 12, todayDone: true }
+      streak: { current: 4, best: 9, totalDays: 12, todayDone: true },
+      goal: { goalMin: 60, goalMs: 60*60000, total: 85*60000, pct: 141, achieved: true }
     };
   }
   const db = DB.load();
@@ -1512,7 +1730,8 @@ function cardData(sample){
     sessions: today.length,
     memo: last && last.memo ? last.memo : (state.memo || '').trim(),
     sample: false,
-    streak: streakInfo(db.sessions, now)
+    streak: streakInfo(db.sessions, now),
+    goal: goalInfo(db, now)
   };
 }
 
@@ -1698,7 +1917,7 @@ function drawCard(c, d){
 
   // 과목 pill
   const subj = d.subject || '자율';
-  const subjColor = (SUBJECTS.find(s => s.key === subj) || { color:'#cfd6e6' }).color;
+  const subjColor = subjectColor(subj);
   setFont(c, 40, 700, 1);
   const pw = c.measureText(subj).width + 76;
   const ph = 76;
@@ -1732,10 +1951,12 @@ function drawCard(c, d){
     c.fillText(label, W/2, by2 + 42);
   }
 
-  // 모드 · 세션 수
+  // 모드 · 세션 수 · 오늘 목표 달성률
   const metaParts = [];
   if(d.modeLabel) metaParts.push(d.modeLabel);
   if(d.sessions > 0) metaParts.push('세션 ' + d.sessions + '개');
+  const gd = d.goal || { goalMin: 0 };
+  if(gd.goalMin > 0) metaParts.push(gd.achieved ? '목표 달성 🎯' : '목표 ' + gd.pct + '%');
   if(metaParts.length){
     setFont(c, 33, 500, 2);
     c.fillStyle = dim;
@@ -1884,14 +2105,22 @@ function buildThemeButtons(){
 function buildSubjectButtons(){
   const row = $('subjectRow');
   row.innerHTML = '';
-  SUBJECTS.forEach((s) => {
+  allSubjects().forEach((s) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'subj';
+    b.className = 'subj' + (s.custom ? ' cusubj' : '');
     b.dataset.subject = s.key;
     b.setAttribute('aria-pressed', String(s.key === state.subject));
-    b.innerHTML = '<i style="color:' + s.color + '"></i>' + s.key;
-    b.addEventListener('click', () => {
+    if(s.custom) b.setAttribute('aria-label', s.key + ' 과목 (× 를 누르면 삭제)');
+    b.innerHTML = '<i style="color:' + s.color + '"></i>' + escapeHtml(s.key) +
+      (s.custom ? '<span class="subjx" title="과목 삭제">×</span>' : '');
+    b.addEventListener('click', (e) => {
+      const t = e && e.target;
+      if(s.custom && t && t.classList && t.classList.contains('subjx')){
+        removeCustomSubject(s.key);
+        toast('‘' + s.key + '’ 과목을 지웠어요');
+        return;
+      }
       state.subject = s.key;
       row.querySelectorAll('.subj').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.subject === s.key)));
       DB.patchSettings({ subject: s.key });
@@ -1899,6 +2128,23 @@ function buildSubjectButtons(){
     });
     row.appendChild(b);
   });
+  // ＋ 과목 추가 — 입력줄을 펼쳐 직접 적은 과목을 칩으로 만든다(최대 8개)
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'subj addsubj';
+  add.id = 'addSubjBtn';
+  add.setAttribute('aria-label', '과목 직접 추가');
+  const form = $('subjAddRow');
+  add.setAttribute('aria-expanded', String(form ? !form.hidden : false));
+  add.textContent = '＋ 과목 추가';
+  add.addEventListener('click', () => {
+    const f = $('subjAddRow');
+    if(!f) return;
+    f.hidden = !f.hidden;
+    add.setAttribute('aria-expanded', String(!f.hidden));
+    if(!f.hidden && $('subjInput') && $('subjInput').focus){ try{ $('subjInput').focus(); }catch(e){} }
+  });
+  row.appendChild(add);
 }
 
 function setMode(mode){
@@ -2024,13 +2270,14 @@ function restore(){
   const db = DB.load();
   const s = db.settings || {};
   if(s.theme && THEMES[s.theme]) state.theme = s.theme;
-  if(s.subject && SUBJECTS.some(x => x.key === s.subject)) state.subject = s.subject;
+  if(s.subject && allSubjects(db).some(x => x.key === s.subject)) state.subject = s.subject;
   if(s.mode && MODES[s.mode]) state.mode = s.mode;
   if(s.lastFocus && MODES[s.lastFocus] && s.lastFocus !== 'break') state.lastFocus = s.lastFocus;
   // 휴식 모드로 앱이 열리면 5분 카운트다운만 보이므로, 직전 집중 모드로 시작한다
   if(state.mode === 'break') state.mode = state.lastFocus || 'focus25';
   if(typeof s.customMin === 'number') state.customMin = s.customMin;
   if(typeof s.volume === 'number') state.volume = Math.min(1, Math.max(0, s.volume));
+  if(typeof s.goalMin === 'number' && isFinite(s.goalMin)) state.goalMin = Math.max(0, Math.min(720, Math.round(s.goalMin)));
   state.sound = null; // 자동재생 금지 → 매번 사용자가 켬
 }
 
@@ -2069,6 +2316,14 @@ function bind(){
     }
   });
   $('memo').addEventListener('input', (e) => { state.memo = e.target.value; });
+  $('subjAddBtn').addEventListener('click', () => submitCustomSubject());
+  $('subjCancelBtn').addEventListener('click', () => closeSubjectForm());
+  $('subjInput').addEventListener('keydown', (e) => {
+    if(e && (e.key === 'Enter' || e.keyCode === 13)){
+      if(e.preventDefault) e.preventDefault();
+      submitCustomSubject();
+    }
+  });
   $('vol').addEventListener('input', (e) => {
     const v = Number(e.target.value) / 100;
     $('volVal').textContent = String(Math.round(v*100));
@@ -2115,6 +2370,7 @@ function init(){
   restore();
   buildThemeButtons();
   buildSubjectButtons();
+  buildGoalChips();
   BG.init();
   applyTheme(state.theme);
 
