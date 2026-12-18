@@ -116,6 +116,10 @@ LICENSE               MIT
 - **이메일: <xort486@gmail.com>**
 - GitHub 이슈: <https://github.com/xort486-max/moment-timer/issues>
 
+## AI 제작 안내
+
+이 프로젝트는 AI의 도움을 받아 제작·개선되고 있습니다. 기획·코드·디자인·문서 작성에 AI가 함께했습니다.
+
 ## 라이선스
 
 MIT License — 자세한 내용은 [LICENSE](LICENSE)를 참고하세요.
