@@ -243,6 +243,28 @@
   .gchip:hover{color:var(--ink);background:rgba(255,255,255,.09)}
   .gchip[aria-pressed="true"]{color:#0b0b12;background:rgba(255,255,255,.92);border-color:transparent}
 
+  /* ── 시험 D-day (v0.15) — 시험까지 남은 날을 오늘 패널과 인증 카드에 보여준다 ── */
+  .exam{margin:0 0 12px}
+  .examtext{display:flex;align-items:center;gap:8px;width:100%;text-align:left;cursor:pointer;
+    font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);padding:10px 12px;border-radius:14px;
+    background:linear-gradient(135deg,rgba(143,184,255,.16),rgba(255,255,255,.04));
+    border:1px solid rgba(143,184,255,.28);font-variant-numeric:tabular-nums;touch-action:manipulation}
+  .examtext:hover{border-color:rgba(143,184,255,.52)}
+  .examtext .exlab{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+  .examtext .exd{margin-left:auto;flex:none;color:var(--accent);font-weight:800}
+  .examtext .exedit{flex:none;font-size:10.5px;font-weight:600;color:var(--dim2)}
+  .exambtn{border:1px dashed rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:var(--dim2);
+    font:inherit;font-size:11.5px;font-weight:650;padding:9px 11px;border-radius:11px;cursor:pointer;touch-action:manipulation}
+  .exambtn:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+  .examform{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .examform input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;
+    color:var(--ink);font:inherit;font-size:13px;padding:10px 12px}
+  .examform input[type=date]{flex:0 1 150px;color-scheme:dark}
+  .examform input:focus{outline:none;border-color:rgba(255,255,255,.4)}
+  body.light .examtext{background:linear-gradient(135deg,rgba(143,184,255,.30),rgba(255,255,255,.62));border-color:rgba(60,110,190,.30)}
+  body.light .exambtn{background:rgba(255,255,255,.55);border-color:rgba(40,40,60,.16)}
+  body.light .examform input[type=date]{color-scheme:light}
+
   /* ── 직접 추가한 과목 (v0.7) ── */
   .subj .subjx{margin-left:1px;font-size:11px;font-weight:800;opacity:.55;padding:0 1px}
   .subj .subjx:hover{opacity:1}
@@ -590,6 +612,17 @@
 
       <section class="panel" id="todayPanel" aria-label="오늘 기록">
         <div class="rowlabel" style="margin-top:0" id="todayLabel">오늘의 집중</div>
+        <div class="exam" id="examBox" role="group" aria-label="시험 D-day">
+          <button class="examtext" id="examText" type="button" hidden></button>
+          <button class="exambtn" id="examToggle" type="button">📅 시험 D-day 추가</button>
+          <div class="examform" id="examForm" hidden>
+            <input id="examLabel" type="text" maxlength="10" placeholder="시험 이름 (예: 수능)" aria-label="시험 이름">
+            <input id="examDate" type="date" aria-label="시험 날짜">
+            <button class="btn primary sm" id="examSave" type="button">저장</button>
+            <button class="btn ghost sm" id="examDelete" type="button" hidden>지우기</button>
+            <button class="btn ghost sm" id="examCancel" type="button">취소</button>
+          </div>
+        </div>
         <div class="streak off" id="streakBox" role="status" aria-live="polite" aria-label="연속 집중 일수">
           <span class="fl" aria-hidden="true">🔥</span>
           <span class="stx"><b id="streakDays">연속 0일</b><span id="streakMsg">오늘 한 세션을 채우면 연속 1일째</span></span>
@@ -615,7 +648,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.14 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.15 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -1993,6 +2026,91 @@ function renderGoal(now){
   return g;
 }
 
+/* ── 시험 D-day (v0.15) ──
+   - 시험 이름(최대 10자)과 시험 날짜를 정하면 오늘의 집중 패널과 인증 카드에
+     남은 날(D-333 · D-DAY · D+3)을 보여준다.
+   - settings.exam({ label, date:'YYYY-MM-DD' })에 저장되고, 날짜는 기기 시간의 오늘(자정 기준)과
+     시험 날짜의 날짜 차이로 계산한다. 시험이 지나도 자동으로 지우지 않는다(D+N 표시). */
+const EXAM_LABEL_MAX = 10;
+function examDateValid(s){
+  const str = String(s == null ? '' : s);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const p = str.split('-').map(Number);
+  const d = new Date(p[0], p[1]-1, p[2]);
+  return d.getFullYear() === p[0] && d.getMonth() === p[1]-1 && d.getDate() === p[2];
+}
+function normalizeExam(exam){
+  if(!exam || typeof exam !== 'object') return null;
+  const date = String(exam.date == null ? '' : exam.date);
+  if(!examDateValid(date)) return null;
+  const raw = String(exam.label == null ? '' : exam.label).replace(/\s+/g, ' ').trim();
+  const label = raw ? raw.slice(0, EXAM_LABEL_MAX) : '시험';
+  return { label: label, date: date };
+}
+function examInfo(exam, now){
+  const ex = normalizeExam(exam);
+  if(!ex) return null;
+  const days = keyDiffDays(todayKey(now || new Date()), ex.date);
+  const text = days > 0 ? 'D-' + days : (days === 0 ? 'D-DAY' : 'D+' + Math.abs(days));
+  const aria = days > 0 ? ex.label + '까지 ' + days + '일 남음'
+             : (days === 0 ? ex.label + ' 당일' : ex.label + ' ' + Math.abs(days) + '일 지남');
+  return { label: ex.label, date: ex.date, days: days, text: text, line: ex.label + ' ' + text, aria: aria };
+}
+function currentExam(){ return normalizeExam((DB.load().settings || {}).exam); }
+let examFormOpen = false;
+function openExamForm(){
+  examFormOpen = true;
+  const ex = currentExam();
+  if($('examLabel')) $('examLabel').value = ex ? ex.label : '';
+  if($('examDate')) $('examDate').value = ex ? ex.date : '';
+  renderExam();
+  try{ if($('examLabel') && $('examLabel').focus) $('examLabel').focus(); }catch(e){}
+  return examFormOpen;
+}
+function closeExamForm(){ examFormOpen = false; renderExam(); return false; }
+function submitExam(){
+  const dateRaw = String(($('examDate') && $('examDate').value) || '').trim();
+  if(!examDateValid(dateRaw)){
+    toast('시험 날짜를 골라 주세요');
+    return null;
+  }
+  const exam = normalizeExam({ label: ($('examLabel') && $('examLabel').value) || '', date: dateRaw });
+  DB.patchSettings({ exam: exam });
+  examFormOpen = false;
+  renderExam();
+  renderToday();
+  toast('📅 ' + exam.label + ' D-day를 저장했어요');
+  return exam;
+}
+function deleteExam(){
+  DB.patchSettings({ exam: null });
+  examFormOpen = false;
+  renderExam();
+  toast('시험 D-day를 지웠어요');
+  return true;
+}
+function renderExam(now){
+  const box = $('examBox'); if(!box) return null;
+  const info = examInfo((DB.load().settings || {}).exam, now || new Date());
+  const txt = $('examText'), btn = $('examToggle'), form = $('examForm');
+  if(txt){
+    if(info){
+      txt.hidden = false;
+      txt.innerHTML = '<span>📅</span><span class="exlab">' + escapeHtml(info.label) + '</span>' +
+        '<span class="exd">' + escapeHtml(info.text) + '</span><span class="exedit">변경</span>';
+      txt.setAttribute('aria-label', info.aria + ' · 눌러서 바꾸기');
+      txt.title = '눌러서 시험 D-day 바꾸기';
+    }else{
+      txt.hidden = true;
+      txt.innerHTML = '';
+    }
+  }
+  if(btn) btn.hidden = !!info;
+  if(form) form.hidden = !examFormOpen;
+  if($('examDelete')) $('examDelete').hidden = !currentExam();
+  return info;
+}
+
 /* ── 직접 추가한 과목 (v0.7) ──
    - 기본 6과목(SUBJECTS)은 그대로 두고, 사용자가 자기 과목을 최대 8개까지 추가할 수 있다.
    - 과목 이름·색은 settings.customSubjects에 저장되고 기본 6과목과 중복될 수 없다. */
@@ -2148,6 +2266,7 @@ function renderToday(){
   const isToday = key === todayKey();
   const day = db.sessions.filter(s => s.date === key);
   renderStreak();
+  renderExam();
   renderDayStrip(db);
   renderWeekLine(db);
   renderGoal();
@@ -2292,7 +2411,8 @@ function cardData(sample, sessionId){
       sessions: 3, memo: '미적분 20문제, 끝까지 해냈다', sample: true,
       dayIsToday: true,
       streak: { current: 4, best: 9, totalDays: 12, todayDone: true },
-      goal: { goalMin: 60, goalMs: 60*60000, total: 85*60000, pct: 141, achieved: true }
+      goal: { goalMin: 60, goalMs: 60*60000, total: 85*60000, pct: 141, achieved: true },
+      examText: '수능 D-333'
     };
   }
   const db = DB.load();
@@ -2310,6 +2430,7 @@ function cardData(sample, sessionId){
   const isToday = dayKey === today;
   const cardDate = isToday ? now : new Date(dayKey + 'T00:00:00');
   const last = sess;
+  const exam = examInfo((db.settings || {}).exam, cardDate);
   return {
     theme: state.theme, date: cardDate,
     sessionMs: last ? last.ms : 0,
@@ -2322,7 +2443,8 @@ function cardData(sample, sessionId){
     sample: false,
     dayIsToday: isToday,
     streak: streakInfo(db.sessions, cardDate),
-    goal: isToday ? goalInfo(db, now) : { goalMin: 0, goalMs: 0, total: total, pct: 0, achieved: false }
+    goal: isToday ? goalInfo(db, now) : { goalMin: 0, goalMs: 0, total: total, pct: 0, achieved: false },
+    examText: exam ? exam.line : ''
   };
 }
 
@@ -2557,21 +2679,43 @@ function drawCard(c, d){
   c.fillStyle = ink;
   c.fillText(subj, W/2 + 10, 1088 + ph/2 + 14);
 
-  // 연속 집중 배지 — 기록이 하나라도 있으면 카드에도 같이 남긴다
+  // 연속 집중 배지 · 시험 D-day — 기록·시험이 있으면 카드에도 같이 남긴다 (v0.15: 나란히 표시)
   const st = d.streak || { current: 0 };
-  if(st.current > 0){
-    const label = '🔥 ' + st.current + '일 연속';
-    setFont(c, 32, 700, 1);
-    const bw2 = c.measureText(label).width + 74;
+  const pills = [];
+  if(st.current > 0) pills.push({ text: '🔥 ' + st.current + '일 연속', kind: 'streak' });
+  if(d.examText) pills.push({ text: '📅 ' + d.examText, kind: 'exam' });
+  if(pills.length){
+    const GAP = 18;
+    let pSize = 32;
+    const layoutPills = function(size){
+      let total = 0;
+      for(let i = 0; i < pills.length; i++){
+        setFont(c, size, 700, 1);
+        pills[i].w = c.measureText(pills[i].text).width + 74;
+        total += pills[i].w;
+      }
+      return total + GAP * (pills.length - 1);
+    };
+    let totalPillW = layoutPills(pSize);
+    while(totalPillW > W - 170 && pSize > 22){ pSize -= 2; totalPillW = layoutPills(pSize); }
     const bh2 = 64, by2 = 1196;
-    c.fillStyle = T.dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.58)';
-    roundRect(c, W/2 - bw2/2, by2, bw2, bh2, bh2/2); c.fill();
-    c.strokeStyle = T.dark ? 'rgba(255,178,110,0.36)' : 'rgba(194,118,74,0.34)';
-    c.lineWidth = 1.5;
-    roundRect(c, W/2 - bw2/2, by2, bw2, bh2, bh2/2); c.stroke();
-    setFont(c, 32, 700, 1);
-    c.fillStyle = T.dark ? 'rgba(255,214,170,0.95)' : 'rgba(150,74,32,0.95)';
-    c.fillText(label, W/2, by2 + 42);
+    let px = W/2 - totalPillW/2;
+    for(let i = 0; i < pills.length; i++){
+      const p = pills[i];
+      c.fillStyle = T.dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.58)';
+      roundRect(c, px, by2, p.w, bh2, bh2/2); c.fill();
+      c.strokeStyle = p.kind === 'exam'
+        ? (T.dark ? 'rgba(143,184,255,0.40)' : 'rgba(60,110,190,0.34)')
+        : (T.dark ? 'rgba(255,178,110,0.36)' : 'rgba(194,118,74,0.34)');
+      c.lineWidth = 1.5;
+      roundRect(c, px, by2, p.w, bh2, bh2/2); c.stroke();
+      setFont(c, pSize, 700, 1);
+      c.fillStyle = p.kind === 'exam'
+        ? (T.dark ? 'rgba(196,220,255,0.96)' : 'rgba(38,84,158,0.96)')
+        : (T.dark ? 'rgba(255,214,170,0.95)' : 'rgba(150,74,32,0.95)');
+      c.fillText(p.text, px + p.w/2, by2 + bh2/2 + pSize*0.34);
+      px += p.w + GAP;
+    }
   }
 
   // 이번 세션 정보: 기록한 시각 · 모드
@@ -3627,6 +3771,18 @@ function bind(){
   $('optChime').addEventListener('click', () => toggleChime());
   $('optAutoNext').addEventListener('click', () => toggleAutoNext());
   $('endBreakBtn').addEventListener('click', () => { closeCard(); endBreak(true); });
+  // 시험 D-day (v0.15)
+  $('examText').addEventListener('click', openExamForm);
+  $('examToggle').addEventListener('click', openExamForm);
+  $('examSave').addEventListener('click', submitExam);
+  $('examCancel').addEventListener('click', closeExamForm);
+  $('examDelete').addEventListener('click', deleteExam);
+  $('examLabel').addEventListener('keydown', (e) => {
+    if(e && (e.key === 'Enter' || e.keyCode === 13)){ if(e.preventDefault) e.preventDefault(); submitExam(); }
+  });
+  $('examDate').addEventListener('keydown', (e) => {
+    if(e && (e.key === 'Enter' || e.keyCode === 13)){ if(e.preventDefault) e.preventDefault(); submitExam(); }
+  });
   $('cardBtn').addEventListener('click', () => {
     const db = DB.load();
     const has = db.sessions.some(s => s.date === todayKey());
