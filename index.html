@@ -261,6 +261,17 @@
   body.light .daystrip .day{background:rgba(255,255,255,.62);border-color:rgba(40,40,60,.12);color:rgba(43,42,51,.74)}
   body.light .daystrip .day:hover{background:#fff}
   body.light .daystrip .day.on{color:#fff8f2;background:#2b2a33;border-color:transparent}
+  /* ── 과목별 공부 시간 · 최근 7일 합계 (v0.10) ── */
+  .weekline{font-size:11px;color:var(--dim2);font-weight:600;margin:-6px 2px 10px;font-variant-numeric:tabular-nums}
+  .subjstats{margin:0 0 12px}
+  .sbar{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.10)}
+  .sbar i{display:block;height:100%;border-radius:99px;min-width:4px}
+  .slegend{display:flex;flex-wrap:wrap;gap:5px 11px;margin-top:8px}
+  .sleg{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--dim);font-weight:600;white-space:nowrap}
+  .sleg i{width:6px;height:6px;border-radius:99px;flex:none}
+  .sleg b{color:var(--ink);font-weight:750;font-variant-numeric:tabular-nums}
+  .sleg em{font-style:normal;color:var(--dim2);font-variant-numeric:tabular-nums}
+  body.light .sbar{background:rgba(43,42,51,.12)}
   /* 아이폰 사파리: 더블탭 확대·누름 지연 없이 바로 반응 */
   .btn,.chip,.subj,.snd,.hbtn,.theme,.daystrip .day,.gchip{touch-action:manipulation}
   .btn,.chip,.subj,.snd,.hbtn{-webkit-user-select:none;user-select:none}
@@ -500,7 +511,9 @@
           <span class="dots" id="streakDots" aria-hidden="true"></span>
         </div>
         <div class="daystrip" id="dayStrip" role="group" aria-label="지난 기록"></div>
+        <div class="weekline" id="weekLine">최근 7일 기록이 아직 없어요</div>
         <div class="total"><b id="todayTotal">0분</b><small id="todayCount">세션 0개</small></div>
+        <div class="subjstats" id="subjStats" role="group" aria-label="과목별 공부 시간" hidden></div>
         <div class="goal" id="goalBox" role="group" aria-label="오늘 목표">
           <div class="goalhead">
             <span class="glabel">🎯 오늘 목표</span>
@@ -517,7 +530,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.9 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
+    프로토타입 v0.10 — 기록은 이 기기의 브라우저에만 저장됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -588,6 +601,7 @@ const GOAL_PRESETS = [30, 60, 120, 180, 240];   // 오늘 목표 선택지(분) 
 const MAX_CUSTOM_SUBJECTS = 8;                  // 직접 추가할 수 있는 과목 수
 const CUSTOM_SUBJ_COLORS = ['#ff9d7a','#7fd4ff','#c9a6ff','#ffd36e','#8fe0b4','#ff9cc8','#9fb2ff','#ffc08a'];
 const STORE_KEY = 'moment-timer-v1';
+const BASE_TITLE = '모멘트타이머 · 공부가 끝난 순간, 스토리 한 장';   // 탭 제목 기본값 (v0.10)
 const WEEKDAYS = ['일','월','화','수','목','금','토'];
 
 /* ── 1. 작은 도구들 ─────────────────────────────────────── */
@@ -720,7 +734,9 @@ const state = {
   goalMin: 0,
   // 종료 알림음(기본 켜짐) · 자동 이어가기(기본 꺼짐, opt-in)
   chime: true,
-  autoNext: false
+  autoNext: false,
+  // 저장해 둔 타이머가 시간을 넘겨 끝난 채로 복원됐을 때 (v0.10)
+  restoredDone: false
 };
 
 function modeDuration(){
@@ -1161,15 +1177,30 @@ const Sound = {
 let tickId = null;
 let resetArmedAt = 0;   // R 두 번 눌러 초기화하는 안전장치(진행 중 기록 보호)
 
+/* 탭 제목에 남은 시간 표시 (v0.10)
+   - 다른 탭(강의·교재 PDF)을 보다 돌아와도 탭 제목만으로 남은 시간이 보인다.
+   - 멈춰 있을 때는 원래 제목으로 돌아간다. */
+function updateTitle(shown, running, paused){
+  try{
+    if(typeof document === 'undefined') return;
+    if(!running && !paused){ document.title = BASE_TITLE; return; }
+    const icon = paused ? '⏸ ' : (state.mode === 'break' ? '☕ ' : '⏱ ');
+    document.title = icon + (shown || '') + ' · 모멘트타이머';
+  }catch(e){ /* 제목을 못 바꿔도 화면은 그대로 */ }
+}
+
 function renderClock(){
   const running = state.running;
+  let shown = '';
   if(state.mode === 'stopwatch'){
-    $('clock').textContent = fmtClock(elapsedNow());
+    shown = fmtClock(elapsedNow());
+    $('clock').textContent = shown;
     $('progress').style.width = running ? '100%' : '0%';
     $('clockLabel').textContent = running ? '기록 중' : '자유 스톱워치';
   }else{
     const left = Math.max(0, state.duration - elapsedNow());
-    $('clock').textContent = fmtClock(left);
+    shown = fmtClock(left);
+    $('clock').textContent = shown;
     const pct = state.duration > 0 ? Math.min(100, (elapsedNow()/state.duration)*100) : 0;
     $('progress').style.width = pct.toFixed(2) + '%';
     if(state.mode === 'break'){
@@ -1194,6 +1225,18 @@ function renderClock(){
                 : (state.mode === 'stopwatch' ? '자유 기록' : MODES[state.mode].label);
     $('clockSub').textContent = label + (state.mode === 'break' ? '' : subj) + ' · 시작을 눌러주세요';
   }
+  updateTitle(shown, running, state.paused);
+}
+
+function startTick(){
+  if(tickId) return;
+  tickId = setInterval(() => {
+    if(!state.running) return;
+    renderClock();
+    if(state.mode !== 'stopwatch' && elapsedNow() >= state.duration - 120){
+      finishTimer(false);
+    }
+  }, 200);
 }
 
 function startTimer(){
@@ -1204,6 +1247,7 @@ function startTimer(){
     state.running = false;
     state.paused = true;
     $('startBtn').textContent = '이어서';
+    saveActiveTimer();
     renderClock();
     return;
   }
@@ -1218,15 +1262,8 @@ function startTimer(){
   $('startBtn').textContent = state.mode === 'stopwatch' ? '종료' : '일시정지';
   renderClock();
   if(state.sound || chimeEnabled()) Sound.ensure();   // 사용자 제스처 안에서 오디오 컨텍스트 준비(종료 차임용)
-  if(!tickId){
-    tickId = setInterval(() => {
-      if(!state.running) return;
-      renderClock();
-      if(state.mode !== 'stopwatch' && elapsedNow() >= state.duration - 120){
-        finishTimer(false);
-      }
-    }, 200);
-  }
+  saveActiveTimer();
+  startTick();
 }
 
 function resetTimer(silent){
@@ -1236,9 +1273,134 @@ function resetTimer(silent){
   state.acc = 0;
   state.duration = modeDuration();
   state.finishing = false;
+  clearActiveTimer();
   $('startBtn').textContent = '시작';
   renderClock();
   if(!silent) toast('타이머를 초기화했어요');
+}
+
+/* 진행 중인 타이머 저장 · 이어하기 (v0.10)
+   - 아이폰 사파리는 다른 앱을 쓰다 돌아오면 탭을 새로 불러오는 경우가 있다.
+   - 시작·일시정지할 때 진행 상태(모드·남은 시간·시작 시각·과목·메모)를 함께 저장하고,
+     다시 열었을 때 그 자리에서 이어간다. 시작 시각 기준으로 계산하므로 시간은 틀어지지 않는다.
+   - 끝나 버린 채 돌아오면 그 세션을 기록하고 카드로 보여준다. */
+function saveActiveTimer(){
+  if(!state.running && !state.paused){
+    clearActiveTimer();
+    return null;
+  }
+  const t = {
+    mode: state.mode,
+    duration: state.duration,
+    acc: state.acc,
+    startedAt: state.startedAt,
+    running: !!state.running,
+    paused: !!state.paused,
+    subject: state.subject,
+    memo: state.memo || '',
+    theme: state.theme,
+    customMin: state.customMin,
+    savedAt: Date.now()
+  };
+  DB.patchSettings({ activeTimer: t });
+  return t;
+}
+function clearActiveTimer(){
+  const db = DB.load();
+  if(db.settings && db.settings.activeTimer){
+    DB.patchSettings({ activeTimer: null });
+  }
+}
+function restoreActiveTimer(nowMs){
+  const db = DB.load();
+  const t = db.settings && db.settings.activeTimer;
+  if(!t || typeof t !== 'object') return null;
+  if(!t.mode || !MODES[t.mode]){
+    clearActiveTimer();
+    return null;
+  }
+  const now = (typeof nowMs === 'number') ? nowMs : Date.now();
+  const duration = (t.mode === 'stopwatch') ? 0
+    : ((typeof t.duration === 'number' && t.duration > 0 && isFinite(t.duration)) ? t.duration : (MODES[t.mode].ms || 0));
+  let acc = (typeof t.acc === 'number' && isFinite(t.acc) && t.acc > 0) ? t.acc : 0;
+  if(duration > 0) acc = Math.min(acc, duration);
+  let startedAt = (typeof t.startedAt === 'number' && isFinite(t.startedAt) && t.startedAt > 0) ? t.startedAt : now;
+  if(startedAt > now) startedAt = now;
+
+  // 저장해 두었던 과목·메모·테마도 함께 되돌린다
+  if(typeof t.subject === 'string' && t.subject && allSubjects().some(x => x.key === t.subject)) state.subject = t.subject;
+  if(typeof t.memo === 'string'){
+    state.memo = t.memo.slice(0, 40);
+    if($('memo')) $('memo').value = state.memo;
+  }
+  if(t.theme && THEMES[t.theme] && t.theme !== state.theme) applyTheme(t.theme);
+  if(t.mode === 'custom' && typeof t.customMin === 'number' && isFinite(t.customMin)){
+    state.customMin = Math.min(180, Math.max(1, Math.round(t.customMin)));
+    if($('customMin')) $('customMin').value = state.customMin;
+  }
+  document.querySelectorAll('#subjectRow .subj').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.subject === state.subject));
+  });
+
+  state.mode = t.mode;
+  if(t.mode !== 'break') state.lastFocus = t.mode;
+  state.acc = acc;
+  state.duration = duration;
+
+  if(t.paused === true && !t.running){
+    state.paused = true;
+    state.running = false;
+    applyModeUI(state.mode);
+    $('startBtn').textContent = '이어서';
+    renderClock();
+    return { restored: 'paused', mode: state.mode };
+  }
+
+  state.startedAt = startedAt;
+  const elapsed = acc + Math.max(0, now - startedAt);
+
+  if(state.mode === 'stopwatch'){
+    state.running = true;
+    state.paused = false;
+    applyModeUI(state.mode);
+    $('startBtn').textContent = '종료';
+    renderClock();
+    startTick();
+    return { restored: 'running', mode: state.mode };
+  }
+  if(elapsed < state.duration){
+    state.running = true;
+    state.paused = false;
+    applyModeUI(state.mode);
+    $('startBtn').textContent = '일시정지';
+    renderClock();
+    startTick();
+    saveActiveTimer();
+    toast('진행 중이던 타이머를 이어서 계속해요');
+    return { restored: 'running', mode: state.mode, left: state.duration - elapsed };
+  }
+  // 돌아왔을 때 이미 시간이 다 지나 있었다
+  if(state.mode === 'break'){
+    clearActiveTimer();
+    state.running = false;
+    state.paused = false;
+    state.acc = 0;
+    state.mode = state.lastFocus || 'focus25';
+    state.duration = modeDuration();
+    applyModeUI(state.mode);
+    $('startBtn').textContent = '시작';
+    renderClock();
+    return { restored: 'break-done', mode: state.mode };
+  }
+  state.running = false;
+  state.paused = false;
+  state.acc = state.duration;
+  applyModeUI(state.mode);
+  state.restoredDone = true;
+  finishTimer(false);
+  state.restoredDone = false;
+  toast('타이머가 다 끝나 있어서 기록을 저장했어요');
+  return { restored: 'completed', mode: state.mode };
 }
 
 /* 집중 모드(미니멀 뷰, v0.8)
@@ -1347,6 +1509,7 @@ function finishTimer(manual){
   const elapsed = elapsedNow();
   state.finishing = true;
   state.running = false;
+  clearActiveTimer();
 
   if(state.mode === 'stopwatch'){
     if(elapsed < 10000){ // 10초 미만은 기록하지 않음
@@ -1391,9 +1554,11 @@ function finishTimer(manual){
   if(goalJustDone) note = '🎯 오늘 목표 ' + goalLabel(goalAfter.goalMin) + ' 달성!';
   else if(pomodoro) note = '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요';
   if(goalJustDone && pomodoro) note += ' · ☕ 5분 휴식도 골라봐요';
+  if(state.restoredDone) note = '그 사이 타이머가 다 끝나 있어서 카드로 저장했어요';
   openCard(false, note);
   // 자동 이어가기(opt-in): 집중이 자연 종료되면 5분 휴식을 자동으로 시작(카드 모달 뒤에서 진행)
-  if(pomodoro && !manual && autoNextEnabled()){
+  // 창을 다시 열었을 때 뒤늦게 끝난 걸 확인한 경우에는 자동으로 이어 시작하지 않는다
+  if(pomodoro && !manual && autoNextEnabled() && !state.restoredDone){
     setMode('break');
     startTimer();
     toast((goalJustDone ? '🎯 오늘 목표 달성! ' : '집중 완료! ') + '☕ 5분 휴식이 자동으로 시작됐어요');
@@ -1673,6 +1838,83 @@ function submitCustomSubject(){
   return res;
 }
 
+/* ── 과목별 공부 시간 · 최근 7일 합계 (v0.10) ──
+   - 보는 날의 세션을 과목별로 묶어 많이 한 순서로 보여주고, 막대·분량·비중(%)으로 나타낸다.
+   - 과목을 여러 개 쓰는 학생이 어느 과목에 시간이 쓸렸는지 한눈에 보게 한다. */
+function subjectStats(sessions, key){
+  const by = {};
+  (sessions || []).forEach((s) => {
+    if(!s || s.date !== key || typeof s.ms !== 'number' || !isFinite(s.ms) || s.ms <= 0) return;
+    const k = s.subject || '자율';
+    by[k] = (by[k] || 0) + s.ms;
+  });
+  const names = Object.keys(by);
+  const total = names.reduce((a, k) => a + by[k], 0);
+  const list = names.map((k) => ({
+    subject: k,
+    ms: by[k],
+    pct: total > 0 ? Math.round((by[k] / total) * 100) : 0,
+    color: subjectColor(k)
+  })).sort((a, b) => b.ms - a.ms);
+  return { total: total, list: list };
+}
+function renderSubjectStats(db, key){
+  const box = $('subjStats');
+  if(!box) return null;
+  const st = subjectStats((db || DB.load()).sessions, key || state.viewDay || todayKey());
+  box.innerHTML = '';
+  if(!st.total || !st.list.length){
+    box.hidden = true;
+    box.setAttribute('aria-label', '과목별 공부 시간 없음');
+    return st;
+  }
+  box.hidden = false;
+  box.setAttribute('aria-label', '과목별 공부 시간: ' +
+    st.list.map(x => x.subject + ' ' + fmtDurKo(x.ms) + ' ' + x.pct + '%').join(', '));
+
+  const bar = document.createElement('div');
+  bar.className = 'sbar';
+  bar.setAttribute('aria-hidden', 'true');
+  st.list.forEach((x) => {
+    const seg = document.createElement('i');
+    seg.style.width = Math.max(2, (x.ms / st.total) * 100).toFixed(1) + '%';
+    seg.style.background = x.color;
+    bar.appendChild(seg);
+  });
+  box.appendChild(bar);
+
+  const legend = document.createElement('div');
+  legend.className = 'slegend';
+  st.list.forEach((x) => {
+    const item = document.createElement('span');
+    item.className = 'sleg';
+    item.innerHTML = '<i style="background:' + x.color + '"></i>' + escapeHtml(x.subject) +
+      ' <b>' + fmtDurKo(x.ms) + '</b> <em>' + x.pct + '%</em>';
+    legend.appendChild(item);
+  });
+  box.appendChild(legend);
+  return st;
+}
+function weekSummary(sessions, now){
+  const d = now || new Date();
+  const sn = sessions || [];
+  let total = 0, days = 0;
+  for(let i = 0; i < 7; i++){
+    const t = dayTotalMs(sn, shiftDayKey(d, -i));
+    if(t > 0){ total += t; days++; }
+  }
+  return { total: total, days: days };
+}
+function renderWeekLine(db){
+  const el = $('weekLine');
+  if(!el) return null;
+  const w = weekSummary((db || DB.load()).sessions);
+  el.textContent = w.total > 0
+    ? '최근 7일 ' + fmtDurKo(w.total) + ' · 기록한 날 ' + w.days + '일'
+    : '최근 7일 기록이 아직 없어요';
+  return w;
+}
+
 function renderToday(){
   const db = DB.load();
   if(state.followToday !== false) state.viewDay = todayKey();
@@ -1681,7 +1923,9 @@ function renderToday(){
   const day = db.sessions.filter(s => s.date === key);
   renderStreak();
   renderDayStrip(db);
+  renderWeekLine(db);
   renderGoal();
+  renderSubjectStats(db, key);
   const label = $('todayLabel');
   if(label) label.textContent = dayPanelLabel(key);
   const total = day.reduce((a, s) => a + s.ms, 0);
@@ -2282,17 +2526,24 @@ function setMode(mode){
   state.acc = 0;
   state.paused = false;
   $('startBtn').textContent = '시작';
-  const eb = $('endBreakBtn');
-  if(eb) eb.hidden = mode !== 'break';
-  document.querySelectorAll('#modeRow .chip').forEach((b) => {
-    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
-  });
-  $('customRow').hidden = mode !== 'custom';
+  applyModeUI(mode);
+  clearActiveTimer();   // 모드를 바꿔서 진행 상태를 버리면 저장해 둔 타이머도 지운다
   if(!state.running && !state.paused){
     state.duration = modeDuration();
   }
   DB.patchSettings({ mode: mode, lastFocus: state.lastFocus });
   renderClock();
+}
+
+/* 모드 선택 UI(모드 칩·커스텀 입력줄·휴식 종료 버튼)를 현재 모드에 맞춘다 */
+function applyModeUI(mode){
+  const eb = $('endBreakBtn');
+  if(eb) eb.hidden = mode !== 'break';
+  document.querySelectorAll('#modeRow .chip').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  });
+  const cr = $('customRow');
+  if(cr) cr.hidden = mode !== 'custom';
 }
 
 function updateSoundUI(){
@@ -2539,6 +2790,7 @@ function init(){
   renderClock();
   renderToday();
   bind();
+  restoreActiveTimer();   // 새로고침·탭 다시 열기로 돌아오면 진행 중이던 타이머를 그 자리에서 이어간다 (v0.10)
   loadVisitors();
   if(!DB.ok){
     toast('이 브라우저에서는 기록 저장이 제한돼요 · 창을 닫으면 기록이 사라집니다');
