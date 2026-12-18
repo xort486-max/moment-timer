@@ -382,6 +382,7 @@
           <button class="btn ghost" id="resetBtn" title="초기화">초기화</button>
         </div>
         <button class="btn ghost wide" id="cardBtn">📸 인증 카드 뽑기</button>
+        <button class="btn ghost wide" id="endBreakBtn" hidden>☕ 휴식 끝내고 집중으로</button>
         <div class="kbdhint" aria-hidden="true"><kbd>Space</kbd> 시작 / 일시정지 <span class="sep">·</span> <kbd>R</kbd> 초기화 <span class="sep">·</span> <kbd>Esc</kbd> 카드 닫기</div>
         <p class="hint">탭을 닫으면 타이머가 멈춰요. 화면을 켜 두고 집중하세요.<br>
           기록·카드는 <b>이 브라우저 안에서만</b> 처리되고 어디로도 전송되지 않아요.</p>
@@ -1908,6 +1909,8 @@ function setMode(mode){
   state.acc = 0;
   state.paused = false;
   $('startBtn').textContent = '시작';
+  const eb = $('endBreakBtn');
+  if(eb) eb.hidden = mode !== 'break';
   document.querySelectorAll('#modeRow .chip').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
   });
@@ -2032,6 +2035,7 @@ function restore(){
 function bind(){
   $('startBtn').addEventListener('click', startTimer);
   $('resetBtn').addEventListener('click', () => resetTimer(false));
+  $('endBreakBtn').addEventListener('click', () => { closeCard(); endBreak(true); });
   $('cardBtn').addEventListener('click', () => {
     const db = DB.load();
     const has = db.sessions.some(s => s.date === todayKey());
@@ -2117,6 +2121,7 @@ function init(){
     b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
   });
   $('customRow').hidden = state.mode !== 'custom';
+  $('endBreakBtn').hidden = state.mode !== 'break';
   $('customMin').value = state.customMin;
   $('vol').value = String(Math.round(state.volume*100));
   $('volVal').textContent = String(Math.round(state.volume*100));
