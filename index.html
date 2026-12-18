@@ -305,6 +305,15 @@
   .backup .btn{flex:1 1 auto;padding:9px 8px;font-size:11.5px;border-radius:11px;white-space:nowrap}
   .backup .bknote{flex-basis:100%;font-size:10.5px;color:var(--dim2);line-height:1.5;font-weight:600}
   body.light .backup{border-top-color:rgba(40,40,60,.12)}
+  /* ── 기록 수정 (v0.17) ── */
+  .sitem .editit{border:0;background:transparent;color:rgba(243,240,248,.42);font-size:14px;cursor:pointer;padding:4px 5px;border-radius:8px;line-height:1;min-width:32px;min-height:32px}
+  .sitem .editit:hover{color:var(--accent);background:rgba(255,255,255,.08)}
+  body.light .sitem .editit{color:rgba(43,42,51,.48)}
+  body.light .sitem .editit:hover{color:rgba(43,42,51,.85);background:rgba(43,42,51,.06)}
+  .dlg .editrow{display:flex;flex-wrap:wrap;gap:6px}
+  .dlg .esub{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:8px 10px;border-radius:10px}
+  .dlg .esub i{width:6px;height:6px;border-radius:99px;flex:none}
+  .dlg .edithint{font-size:10.5px;color:var(--dim2);font-weight:600;line-height:1.4}
   /* 아이폰 사파리: 더블탭 확대·누름 지연 없이 바로 반응 */
   .btn,.chip,.subj,.snd,.hbtn,.theme,.daystrip .day,.gchip{touch-action:manipulation}
   .btn,.chip,.subj,.snd,.hbtn{-webkit-user-select:none;user-select:none}
@@ -661,7 +670,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.16 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.17 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -785,6 +794,33 @@
         <li><b>로그아웃</b> — 클라우드 접근이 끊기고, 이 기기의 기록은 그대로 남아요. 기기의 기록은 기록 목록의 × 또는 브라우저 사이트 데이터 삭제로 지울 수 있어요.</li>
         <li><b>계정 탈퇴</b> — <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>으로 로그인 이메일과 함께 요청해 주세요. 계정과 저장된 기록을 모두 삭제해 점검할게요.</li>
       </ul>
+    </div>
+  </div>
+</div>
+
+<!-- edit modal (기록 수정) v0.17 -->
+<div class="modal" id="editModal" role="dialog" aria-modal="true" aria-label="기록 수정" aria-hidden="true">
+  <div class="dlg">
+    <button class="dlgx" id="closeEdit" type="button" aria-label="닫기">✕</button>
+    <h2>기록 수정</h2>
+    <p class="sub" id="editSub">—</p>
+    <div class="field">
+      <label id="editSubjLabel">과목</label>
+      <div class="editrow" id="editSubjects" role="group" aria-labelledby="editSubjLabel"></div>
+    </div>
+    <div class="field">
+      <label for="editMemo">한 줄 기록 (선택 · 최대 40자)</label>
+      <input id="editMemo" type="text" maxlength="40" placeholder="예: 미적분 20문제">
+    </div>
+    <div class="field">
+      <label for="editMin">공부 시간 (분)</label>
+      <input id="editMin" type="number" inputmode="numeric" min="1" max="720" step="1">
+      <small class="edithint" id="editHint"></small>
+    </div>
+    <div class="authmsg" id="editMsg" role="status" aria-live="polite"></div>
+    <div class="actions2">
+      <button class="btn primary" id="editSave" type="button">저장</button>
+      <button class="btn ghost" id="editCancel" type="button">취소</button>
     </div>
   </div>
 </div>
@@ -960,6 +996,20 @@ const DB = {
   removeSession(id){
     const data = DB.load();
     data.sessions = data.sessions.filter(s => s.id !== id);
+    const ok = DB.save(data);
+    cloudMarkDirty();
+    return ok;
+  },
+  // 기록 수정 (v0.17): 세션 하나의 일부 필드(과목·메모·공부 시간)만 바꿔 저장한다
+  updateSession(id, patch){
+    const data = DB.load();
+    let found = false;
+    data.sessions = data.sessions.map(s => {
+      if(!s || s.id !== id) return s;
+      found = true;
+      return Object.assign({}, s, patch);
+    });
+    if(!found) return false;
     const ok = DB.save(data);
     cloudMarkDirty();
     return ok;
@@ -1723,6 +1773,7 @@ function handleKey(e){
     if($('resetModal').classList.contains('open')){ closeResetModal(); return 'close'; }
     if($('accountModal').classList.contains('open')){ closeModalEl('accountModal'); return 'close'; }
     if($('privacyModal').classList.contains('open')){ closeModalEl('privacyModal'); return 'close'; }
+    if($('editModal').classList.contains('open')){ closeEditModal(); return 'close'; }
     return '';
   }
   const t = e.target || {};
@@ -2411,6 +2462,94 @@ function handleImportFile(e){
   return true;
 }
 
+/* ── 기록 수정 (v0.17) ──
+   - 기록 목록의 ✎ 를 누르면 그 세션의 과목 · 한 줄 기록 · 공부 시간(분)을 고칠 수 있다.
+   - 시간을 바꾸지 않으면 원래 기록(ms)을 초 단위까지 그대로 둔다(스톱워치 18초 같은 기록 보존).
+   - 저장하면 오늘 패널 · 과목별 막대 · 인증 카드(세션으로 다시 뽑기)에 바로 반영되고 클라우드에도 동기화된다.
+   - 날짜 · 시각 · 모드는 바꾸지 않는다. */
+let editState = null;          // { id, subject, minutes, ms } — 수정 중인 세션
+const EDIT_MAX_MIN = 720;      // 고칠 수 있는 최대 공부 시간(분) = 12시간
+
+function sessionEditMinutes(ms){
+  return Math.max(1, Math.round((Number(ms) || 0) / 60000));
+}
+function buildEditSubjects(){
+  const box = $('editSubjects');
+  if(!box) return;
+  box.innerHTML = '';
+  if(!editState) return;
+  const list = allSubjects().slice();
+  if(editState.subject && !list.some(x => x.key === editState.subject)){
+    list.push({ key: editState.subject, color: '#cfd6e6' });   // 지운 커스텀 과목이 남아 있는 기록
+  }
+  list.forEach((x) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gchip esub';
+    b.dataset.subject = x.key;
+    b.setAttribute('aria-pressed', String(x.key === editState.subject));
+    b.innerHTML = '<i style="background:' + x.color + '"></i>' + escapeHtml(x.key);
+    b.addEventListener('click', () => selectEditSubject(x.key));
+    box.appendChild(b);
+  });
+}
+function selectEditSubject(key){
+  if(!editState) return null;
+  editState.subject = String(key || '');
+  const box = $('editSubjects');
+  if(box && box.children){
+    for(let i = 0; i < box.children.length; i++){
+      const b = box.children[i];
+      if(b && b.setAttribute) b.setAttribute('aria-pressed', String(b.dataset && b.dataset.subject === editState.subject));
+    }
+  }
+  return editState.subject;
+}
+function openEditSession(id){
+  const sess = DB.load().sessions.filter(s => s && s.id === id)[0];
+  if(!sess) return null;
+  editState = { id: sess.id, subject: sess.subject || '자율', minutes: sessionEditMinutes(sess.ms), ms: sess.ms };
+  if($('editSub')) $('editSub').textContent = (sess.date || '') + ' · ' + (sess.atLabel || '') + ' · ' + (sess.modeLabel || '저장된 기록');
+  if($('editMemo')) $('editMemo').value = sess.memo || '';
+  if($('editMin')) $('editMin').value = String(editState.minutes);
+  if($('editHint')) $('editHint').textContent = (sess.ms % 60000 === 0) ? '' : ('원래 기록 ' + fmtSessionDur(sess.ms) + ' · 시간을 바꾸지 않으면 그대로 둬요');
+  if($('editMsg')){
+    $('editMsg').textContent = '';
+    if($('editMsg').classList) $('editMsg').classList.remove('err');
+  }
+  buildEditSubjects();
+  openModalEl('editModal');
+  return editState;
+}
+function closeEditModal(){
+  editState = null;
+  closeModalEl('editModal');
+}
+function submitEditSession(){
+  if(!editState) return { ok:false, reason:'none' };
+  const msg = $('editMsg');
+  const cur = DB.load().sessions.filter(s => s && s.id === editState.id)[0];
+  if(!cur){ closeEditModal(); toast('기록을 찾을 수 없어요'); return { ok:false, reason:'missing' }; }
+  const minutes = parseInt(($('editMin') && $('editMin').value) || '', 10);
+  if(!isFinite(minutes) || minutes < 1 || minutes > EDIT_MAX_MIN){
+    if(msg){
+      msg.textContent = '공부 시간은 1~' + EDIT_MAX_MIN + '분 사이로 적어 주세요';
+      if(msg.classList && msg.classList.add) msg.classList.add('err');
+    }
+    return { ok:false, reason:'minutes' };
+  }
+  const memo = String(($('editMemo') && $('editMemo').value) || '').trim().slice(0, 40);
+  const patch = { subject: editState.subject || '자율', memo: memo };
+  if(minutes !== editState.minutes) patch.ms = minutes * 60000;   // 시간을 그대로 두면 원래 기록 유지
+  const id = editState.id;
+  DB.updateSession(id, patch);
+  editState = null;
+  closeModalEl('editModal');
+  renderToday();
+  toast('기록을 고쳤어요');
+  return { ok:true, id: id, patch: patch };
+}
+
 function renderToday(){
   const db = DB.load();
   if(state.followToday !== false) state.viewDay = todayKey();
@@ -2475,6 +2614,18 @@ function renderToday(){
       toast('기록을 지웠어요');
     });
 
+    // 이 세션 기록 수정 (v0.17) — 과목·한 줄 기록·공부 시간
+    const edit = document.createElement('button');
+    edit.className = 'editit';
+    edit.type = 'button';
+    edit.setAttribute('aria-label', '기록 수정');
+    edit.title = '기록 수정';
+    edit.textContent = '✎';
+    edit.addEventListener('click', (e) => {
+      if(e && e.stopPropagation) e.stopPropagation();
+      openEditSession(s.id);
+    });
+
     // 이 세션 기록으로 카드를 다시 만들기 (v0.11) — 줄 아무 데나 눌러도 열린다
     const cardit = document.createElement('button');
     cardit.className = 'cardit';
@@ -2487,7 +2638,7 @@ function renderToday(){
       openSessionCard(s.id);
     });
 
-    row.appendChild(dot); row.appendChild(txt); row.appendChild(dur); row.appendChild(cardit); row.appendChild(del);
+    row.appendChild(dot); row.appendChild(txt); row.appendChild(dur); row.appendChild(edit); row.appendChild(cardit); row.appendChild(del);
     list.appendChild(row);
   });
 }
@@ -3399,7 +3550,7 @@ function renderAccountUI(){
 
 /* 모달 열기/닫기 (카드 모달과 함께 한 곳에서 관리) */
 function anyModalOpen(){
-  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal'].some(function(id){
+  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal'].some(function(id){
     const m = $(id);
     return !!(m && m.classList && m.classList.contains('open'));
   });
@@ -3940,6 +4091,17 @@ function bind(){
   $('csvBtn').addEventListener('click', () => exportCsv());
   $('importBtn').addEventListener('click', () => { if($('importFile') && $('importFile').click) $('importFile').click(); });
   $('importFile').addEventListener('change', handleImportFile);
+  // 기록 수정 (v0.17)
+  $('closeEdit').addEventListener('click', closeEditModal);
+  $('editModal').addEventListener('click', (e) => { if(e.target === $('editModal')) closeEditModal(); });
+  $('editSave').addEventListener('click', submitEditSession);
+  $('editCancel').addEventListener('click', closeEditModal);
+  $('editMemo').addEventListener('keydown', (e) => {
+    if(e && (e.key === 'Enter' || e.keyCode === 13)){ if(e.preventDefault) e.preventDefault(); submitEditSession(); }
+  });
+  $('editMin').addEventListener('keydown', (e) => {
+    if(e && (e.key === 'Enter' || e.keyCode === 13)){ if(e.preventDefault) e.preventDefault(); submitEditSession(); }
+  });
   $('cardBtn').addEventListener('click', () => {
     const db = DB.load();
     const has = db.sessions.some(s => s.date === todayKey());
