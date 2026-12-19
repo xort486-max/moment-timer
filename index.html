@@ -345,6 +345,22 @@
   .statwk b{font-weight:750;color:var(--ink);font-variant-numeric:tabular-nums}
   .statempty{font-size:11.5px;color:var(--dim2);line-height:1.5}
   body.light .statwk .wkbar{background:rgba(43,42,51,.10)}
+  /* ── 주간 리포트 (v0.22) — 이번 주(일~토) 공부를 요일별·과목별로 모아 보고 9:16 주간 카드로 뽑는다 ── */
+  .weekline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .wkbtn{flex:none;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--dim);font:inherit;font-size:10.5px;font-weight:700;
+    padding:5px 9px;border-radius:99px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+  .wkbtn:hover{color:var(--ink);border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.12)}
+  body.light .wkbtn{background:rgba(255,255,255,.66);border-color:rgba(40,40,60,.16);color:rgba(43,42,51,.74)}
+  body.light .wkbtn:hover{background:#fff;color:#2b2a33}
+  .weekrows{display:flex;flex-direction:column;gap:6px}
+  .wrow{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:8px;font-size:11px;color:var(--dim);font-weight:600}
+  .wrow .wl{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wrow .wkbar{display:block;height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .wrow .wkbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8fb8ff,#ff6ed7);min-width:2px}
+  .wrow b{font-weight:750;color:var(--ink);font-variant-numeric:tabular-nums}
+  .wrow.today .wl{color:var(--ink);font-weight:750}
+  .wrow.fut{opacity:.45}
+  body.light .wrow .wkbar{background:rgba(43,42,51,.10)}
   /* ── 기록 백업 · 내보내기 · 불러오기 (v0.16) ── */
   .backup{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.10)}
   .backup .btn{flex:1 1 auto;padding:9px 8px;font-size:11.5px;border-radius:11px;white-space:nowrap}
@@ -707,7 +723,10 @@
           <span class="dots" id="streakDots" aria-hidden="true"></span>
         </div>
         <div class="daystrip" id="dayStrip" role="group" aria-label="지난 기록"></div>
-        <div class="weekline" id="weekLine">최근 7일 기록이 아직 없어요</div>
+        <div class="weekline">
+          <span id="weekLine">최근 7일 기록이 아직 없어요</span>
+          <button class="wkbtn" id="weekBtn" type="button" title="이번 주(일~토) 공부를 요일별·과목별로 모아 보고 9:16 주간 카드로 뽑아요">🗓 주간 리포트</button>
+        </div>
         <div class="heat" id="heatBox" role="group" aria-label="최근 8주 잔디">
           <div class="heathead"><span class="heatttl">🍀 최근 8주 잔디</span><span class="heatsum" id="heatSum"></span></div>
           <div class="heatwd" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
@@ -739,7 +758,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.21 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.22 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -941,6 +960,28 @@
       <div class="statweeks" id="statsWeeks" role="group" aria-label="최근 4주 주별 합계"></div>
     </div>
     <p class="note">기록은 이 브라우저에만 저장돼요 · 로그인하면 클라우드에도 동기화돼요</p>
+  </div>
+</div>
+
+<!-- weekly modal (주간 리포트) v0.22 -->
+<div class="modal" id="weekModal" role="dialog" aria-modal="true" aria-label="주간 리포트" aria-hidden="true">
+  <div class="dlg">
+    <button class="dlgx" id="closeWeek" type="button" aria-label="닫기">✕</button>
+    <h2>🗓 주간 리포트</h2>
+    <p class="sub" id="weekSub">이번 주 공부를 모아 보여드려요.</p>
+    <div class="statgrid" id="weekGrid" role="group" aria-label="주간 요약"></div>
+    <div class="field">
+      <label>요일별 공부 시간</label>
+      <div class="weekrows" id="weekBars" role="group" aria-label="요일별 공부 시간"></div>
+    </div>
+    <div class="field">
+      <label>과목별 시간</label>
+      <div class="sbar" id="weekSubjBar" aria-hidden="true"></div>
+      <div class="slegend" id="weekSubjLegend"></div>
+    </div>
+    <div class="authmsg" id="weekMsg" role="status" aria-live="polite"></div>
+    <button class="btn primary wide" id="weekCardBtn" type="button" title="이번 주 기록을 9:16 인스타 스토리 카드로 뽑아요">📸 주간 카드 뽑기</button>
+    <p class="note">이번 주(일~토) 기록 기준이에요 · 카드는 이 기기 안에서만 그려지고 어디로도 전송되지 않아요.</p>
   </div>
 </div>
 
@@ -1946,6 +1987,7 @@ function handleKey(e){
     if($('editModal').classList.contains('open')){ closeEditModal(); return 'close'; }
     if($('addModal').classList.contains('open')){ closeAddModal(); return 'close'; }
     if($('statsModal').classList.contains('open')){ closeStatsModal(); return 'close'; }
+    if($('weekModal').classList.contains('open')){ closeWeeklyModal(); return 'close'; }
     return '';
   }
   const t = e.target || {};
@@ -2694,6 +2736,368 @@ function openStatsModal(){
 }
 function closeStatsModal(){ closeModalEl('statsModal'); }
 
+/* ── 주간 리포트 (v0.22) ──
+   - 이번 주(일~토) 7일의 공부 기록을 요일별·과목별로 모아 한 화면에 보여준다.
+   - 지난 주 같은 기간과 비교하고, 공부한 날 하루 평균을 계산한다.
+   - '📸 주간 카드 뽑기'로 이번 주를 9:16 카드(PNG)로 뽑아 스토리에 올릴 수 있다.
+   - 새로 수집하는 정보 없음 — 이미 저장된 세션(날짜·과목·ms)을 브라우저 안에서 더하기만 한다. */
+function weekRange(now){
+  const d = now || new Date();
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());   // 이번 주 일요일
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);   // 이번 주 토요일
+  return { start: start, end: end };
+}
+function weekReport(sessions, now){
+  const d = now || new Date();
+  const today = todayKey(d);
+  const rg = weekRange(d);
+  const valid = (sessions || []).filter(function(s){
+    return s && typeof s === 'object' && typeof s.ms === 'number' && isFinite(s.ms) && s.ms > 0 && typeof s.date === 'string' && s.date;
+  });
+  const days = [];
+  for(let i = 0; i < 7; i++){
+    const x = new Date(rg.start.getFullYear(), rg.start.getMonth(), rg.start.getDate() + i);
+    const key = todayKey(x);
+    days.push({ key: key, wd: x.getDay(), date: x, ms: 0, future: key > today, today: key === today });
+  }
+  const idx = {};
+  days.forEach(function(c){ idx[c.key] = c; });
+  const bySubj = {};
+  let total = 0, count = 0;
+  valid.forEach(function(s){
+    const c = idx[s.date];
+    if(!c || c.future) return;
+    c.ms += s.ms;
+    total += s.ms;
+    count++;
+    const k = s.subject || '자율';
+    bySubj[k] = (bySubj[k] || 0) + s.ms;
+  });
+  let studied = 0, best = null;
+  days.forEach(function(c){
+    if(c.ms > 0){ studied++; if(!best || c.ms > best.ms) best = c; }
+  });
+  const prevKeys = {};
+  for(let i = 0; i < 7; i++) prevKeys[shiftDayKey(rg.start, i - 7)] = true;
+  let prevTotal = 0;
+  valid.forEach(function(s){ if(prevKeys[s.date]) prevTotal += s.ms; });
+  const subjects = Object.keys(bySubj).map(function(k){
+    return { subject: k, ms: bySubj[k], pct: total > 0 ? Math.round((bySubj[k] / total) * 100) : 0, color: subjectColor(k) };
+  }).sort(function(a, b){ return b.ms - a.ms; });
+  return {
+    start: rg.start, end: rg.end, days: days, total: total, count: count, studied: studied,
+    avg: studied > 0 ? Math.round(total / studied) : 0,
+    best: best, subjects: subjects, prevTotal: prevTotal, diff: total - prevTotal,
+    streak: streakInfo(sessions || [], d).current
+  };
+}
+function weekRangeText(r){
+  const one = function(x){ return (x.getMonth() + 1) + '월 ' + x.getDate() + '일 (' + WEEKDAYS[x.getDay()] + ')'; };
+  return one(r.start) + ' ~ ' + one(r.end);
+}
+function weekDiffText(r){
+  if(!r || r.prevTotal <= 0) return (r && r.total > 0) ? '지난 주 기록은 없어요' : '지난 주 기록도 없어요';
+  if(r.diff === 0) return '지난 주와 같아요';
+  return '지난 주보다 ' + fmtDurKo(Math.abs(r.diff)) + (r.diff > 0 ? ' 더 했어요' : ' 적어요');
+}
+function renderWeek(now){
+  const db = DB.load();
+  const r = weekReport(db.sessions, now);
+  const sub = $('weekSub');
+  if(sub){
+    sub.textContent = weekRangeText(r) + (r.total > 0
+      ? ' · 가장 많이 한 날 ' + WEEKDAYS[r.best.wd] + '요일 (' + fmtDurKo(r.best.ms) + ')'
+      : ' · 이번 주 기록이 아직 없어요');
+  }
+  const grid = $('weekGrid');
+  if(grid){
+    grid.innerHTML = '';
+    let diffVal = '—';
+    if(r.prevTotal > 0){
+      diffVal = (r.diff > 0 ? '▲ ' : (r.diff < 0 ? '▼ ' : '')) + fmtDurKo(Math.abs(r.diff));
+    }else if(r.total > 0){
+      diffVal = '첫 주 기록';
+    }
+    const tiles = [
+      ['이번 주 공부', r.total > 0 ? fmtDurKo(r.total) : '0분'],
+      ['지난 주 대비', diffVal],
+      ['공부한 날', r.studied + '일 / 7일'],
+      ['하루 평균', r.studied > 0 ? fmtDurKo(r.avg) : '0분']
+    ];
+    tiles.forEach(function(t){
+      const cell = document.createElement('div');
+      cell.className = 'statcell';
+      const lab = document.createElement('span');
+      lab.textContent = t[0];
+      const val = document.createElement('b');
+      val.textContent = t[1];
+      cell.appendChild(lab); cell.appendChild(val);
+      grid.appendChild(cell);
+    });
+    if(grid.setAttribute) grid.setAttribute('aria-label', '주간 요약: ' + tiles.map(function(t){ return t[0] + ' ' + t[1]; }).join(', '));
+  }
+  const rows = $('weekBars');
+  if(rows){
+    rows.innerHTML = '';
+    const max = r.days.reduce(function(a, c){ return Math.max(a, c.ms); }, 0);
+    r.days.forEach(function(c){
+      const row = document.createElement('div');
+      row.className = 'wrow' + (c.today ? ' today' : '') + (c.future ? ' fut' : '');
+      const lab = document.createElement('span'); lab.className = 'wl';
+      lab.textContent = WEEKDAYS[c.wd] + ' ' + c.date.getDate() + '일';
+      const track = document.createElement('span'); track.className = 'wkbar';
+      const fill = document.createElement('i');
+      fill.style.width = ((c.ms > 0 && max > 0) ? Math.max(2, Math.round((c.ms / max) * 100)) : 0) + '%';
+      track.appendChild(fill);
+      const val = document.createElement('b');
+      val.textContent = c.future ? '—' : (c.ms > 0 ? fmtDurKo(c.ms) : '0분');
+      row.appendChild(lab); row.appendChild(track); row.appendChild(val);
+      rows.appendChild(row);
+    });
+    if(rows.setAttribute) rows.setAttribute('aria-label', '요일별 공부 시간: ' + r.days.map(function(c){ return WEEKDAYS[c.wd] + ' ' + (c.ms > 0 ? fmtDurKo(c.ms) : '0분'); }).join(', '));
+  }
+  const bar = $('weekSubjBar'), leg = $('weekSubjLegend');
+  if(bar && leg){
+    bar.innerHTML = ''; leg.innerHTML = '';
+    if(r.subjects.length){
+      r.subjects.forEach(function(x){
+        const seg = document.createElement('i');
+        seg.style.width = Math.max(2, (x.ms / r.total) * 100).toFixed(1) + '%';
+        seg.style.background = x.color;
+        bar.appendChild(seg);
+        const item = document.createElement('span');
+        item.className = 'sleg';
+        item.innerHTML = '<i style="background:' + x.color + '"></i>' + escapeHtml(x.subject) +
+          ' <b>' + fmtDurKo(x.ms) + '</b> <em>' + x.pct + '%</em>';
+        leg.appendChild(item);
+      });
+    }else{
+      const empty = document.createElement('div');
+      empty.className = 'statempty';
+      empty.textContent = '이번 주 기록이 아직 없어요.';
+      leg.appendChild(empty);
+    }
+  }
+  const msg = $('weekMsg');
+  if(msg) msg.textContent = r.total > 0 ? '' : '이번 주 기록이 아직 없어요 · 한 세션을 채우면 주간 카드를 뽑을 수 있어요';
+  return r;
+}
+function openWeeklyModal(now){
+  renderWeek(now);
+  openModalEl('weekModal');
+  return true;
+}
+function closeWeeklyModal(){ closeModalEl('weekModal'); }
+
+/* 주간 카드 (v0.22) — 이번 주 리포트를 9:16 인증 카드로 */
+function weekCardData(now){
+  const db = DB.load();
+  const d = now || new Date();
+  const r = weekReport(db.sessions, d);
+  const exam = examInfo((db.settings || {}).exam, d);
+  return {
+    theme: state.theme,
+    report: r,
+    rangeText: weekRangeText(r),
+    diffText: weekDiffText(r),
+    streak: r.streak,
+    examText: exam ? exam.line : ''
+  };
+}
+function drawWeekCard(c, d){
+  const W = CARD_W, H = CARD_H;
+  const T = drawCardBackdrop(c, d.theme);
+  const r = d.report;
+  const ink = T.ink, dim = T.dim;
+
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+
+  // 상단 아이브로우
+  setFont(c, 22, 700, 9);
+  c.fillStyle = T.dark ? 'rgba(255,255,255,0.30)' : 'rgba(43,42,51,0.34)';
+  c.fillText('WEEKLY REPORT', W/2, 290);
+
+  // 기간
+  const rangeSize = fitSize(c, d.rangeText, W - 160, 38, 600, 24);
+  setFont(c, rangeSize, 600, 3);
+  c.fillStyle = dim;
+  c.fillText(d.rangeText, W/2, 384);
+
+  // 연속 배지 · 시험 D-day pill
+  const pills = [];
+  if(d.streak > 0) pills.push({ text: '🔥 ' + d.streak + '일 연속', kind: 'streak' });
+  if(d.examText) pills.push({ text: '📅 ' + d.examText, kind: 'exam' });
+  if(pills.length){
+    const GAP = 16;
+    let pSize = 28;
+    const layoutPills = function(size){
+      let total = 0;
+      for(let i = 0; i < pills.length; i++){
+        setFont(c, size, 700, 1);
+        pills[i].w = c.measureText(pills[i].text).width + 66;
+        total += pills[i].w;
+      }
+      return total + GAP * (pills.length - 1);
+    };
+    let totalPillW = layoutPills(pSize);
+    while(totalPillW > W - 180 && pSize > 20){ pSize -= 2; totalPillW = layoutPills(pSize); }
+    const ph = 56, py = 418;
+    let px = W/2 - totalPillW/2;
+    for(let i = 0; i < pills.length; i++){
+      const p = pills[i];
+      c.fillStyle = T.dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.58)';
+      roundRect(c, px, py, p.w, ph, ph/2); c.fill();
+      c.strokeStyle = p.kind === 'exam'
+        ? (T.dark ? 'rgba(143,184,255,0.40)' : 'rgba(60,110,190,0.34)')
+        : (T.dark ? 'rgba(255,178,110,0.36)' : 'rgba(194,118,74,0.34)');
+      c.lineWidth = 1.5;
+      roundRect(c, px, py, p.w, ph, ph/2); c.stroke();
+      setFont(c, pSize, 700, 1);
+      c.fillStyle = p.kind === 'exam'
+        ? (T.dark ? 'rgba(196,220,255,0.96)' : 'rgba(38,84,158,0.96)')
+        : (T.dark ? 'rgba(255,214,170,0.95)' : 'rgba(150,74,32,0.95)');
+      c.fillText(p.text, px + p.w/2, py + ph/2 + pSize*0.34);
+      px += p.w + GAP;
+    }
+  }
+
+  // 라벨 · 이번 주 총 공부
+  setFont(c, 34, 600, 8);
+  c.fillStyle = dim;
+  c.fillText('이번 주 총 공부', W/2, 560);
+
+  const bigText = r.total > 0 ? fmtDurKo(r.total) : '0분';
+  const bigSize = fitSize(c, bigText, W - 180, 156, 800, 80);
+  setFont(c, bigSize, 800, -2);
+  c.fillStyle = ink;
+  c.shadowColor = T.dark ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.5)';
+  c.shadowBlur = 30;
+  c.fillText(bigText, W/2, 724);
+  c.shadowBlur = 0;
+
+  const statText = '공부한 날 ' + r.studied + '일  ·  세션 ' + r.count + '개  ·  하루 평균 ' + (r.studied > 0 ? fmtDurKo(r.avg) : '0분');
+  const statSize = fitSize(c, statText, W - 150, 28, 500, 20);
+  setFont(c, statSize, 500, 1);
+  c.fillStyle = dim;
+  c.fillText(statText, W/2, 786);
+
+  const diffSize = fitSize(c, d.diffText, W - 200, 28, 600, 20);
+  setFont(c, diffSize, 600, 1);
+  c.fillStyle = T.dark ? 'rgba(255,255,255,0.50)' : 'rgba(43,42,51,0.52)';
+  c.fillText(d.diffText, W/2, 832);
+
+  // 요일별 막대
+  const chartL = 118, chartR = W - 118, baseY = 1136, maxH = 214, barW = 44;
+  const colW = (chartR - chartL) / 7;
+  const maxMs = r.days.reduce(function(a, x){ return Math.max(a, x.ms); }, 0);
+  c.fillStyle = T.dark ? 'rgba(255,255,255,0.16)' : 'rgba(40,40,60,0.14)';
+  c.fillRect(chartL - 14, baseY, (chartR - chartL) + 28, 1.5);
+  r.days.forEach(function(day, i){
+    const cx = chartL + colW * i + colW / 2;
+    const h = (day.ms > 0 && maxMs > 0) ? Math.max(10, Math.round((day.ms / maxMs) * maxH)) : 0;
+    const x = cx - barW / 2;
+    if(h > 0){
+      const grad = c.createLinearGradient(0, baseY - h, 0, baseY);
+      grad.addColorStop(0, '#ff6ed7');
+      grad.addColorStop(1, '#8fb8ff');
+      c.fillStyle = grad;
+      roundRect(c, x, baseY - h, barW, h, 12);
+      c.fill();
+      const vText = fmtDurKo(day.ms);
+      const vSize = fitSize(c, vText, colW - 8, 21, 650, 15);
+      setFont(c, vSize, 650, 0);
+      c.fillStyle = dim;
+      c.fillText(vText, cx, baseY - h - 12);
+    }else{
+      c.fillStyle = T.dark ? 'rgba(255,255,255,0.12)' : 'rgba(40,40,60,0.12)';
+      roundRect(c, x, baseY - 8, barW, 8, 4);
+      c.fill();
+    }
+    setFont(c, 26, 700, 1);
+    if(day.future) c.fillStyle = T.dark ? 'rgba(255,255,255,0.22)' : 'rgba(43,42,51,0.26)';
+    else if(day.today) c.fillStyle = ink;
+    else c.fillStyle = dim;
+    c.fillText(WEEKDAYS[day.wd], cx, baseY + 44);
+    if(day.today){
+      c.fillStyle = T.dark ? 'rgba(255,255,255,0.65)' : 'rgba(43,42,51,0.62)';
+      c.beginPath(); c.arc(cx, baseY + 62, 4, 0, Math.PI*2); c.fill();
+    }
+  });
+
+  // 과목별 시간 — 누적 막대 + 상위 3과목
+  setFont(c, 27, 600, 4);
+  c.fillStyle = dim;
+  c.fillText('과목별 시간', W/2, 1300);
+  const sbL = 130, sbW = W - 260, sbH = 22, sbY = 1324;
+  let sx = sbL;
+  r.subjects.forEach(function(s){
+    const w = Math.max(8, (s.ms / r.total) * sbW);
+    const vis = Math.min(w, sbL + sbW - sx);
+    if(vis > 0){ c.fillStyle = s.color; c.fillRect(sx, sbY, vis, sbH); }
+    sx += w;
+  });
+  r.subjects.slice(0, 3).forEach(function(s, i){
+    const y = sbY + 68 + i * 50;
+    c.textAlign = 'left';
+    c.fillStyle = s.color;
+    c.beginPath(); c.arc(sbL + 10, y - 9, 7, 0, Math.PI*2); c.fill();
+    setFont(c, 28, 650, 0);
+    c.fillStyle = ink;
+    c.fillText(s.subject, sbL + 30, y);
+    c.textAlign = 'right';
+    setFont(c, 26, 600, 0);
+    c.fillStyle = dim;
+    c.fillText(fmtDurKo(s.ms) + ' · ' + s.pct + '%', sbL + sbW, y);
+    c.textAlign = 'center';
+  });
+
+  // 브랜드
+  c.fillStyle = T.dark ? 'rgba(255,255,255,0.18)' : 'rgba(40,40,60,0.16)';
+  c.fillRect(W/2 - 32, 1548, 64, 1.5);
+
+  setFont(c, 36, 700, 4);
+  c.fillStyle = T.dark ? 'rgba(255,255,255,0.80)' : 'rgba(43,42,51,0.78)';
+  c.fillText('모멘트타이머', W/2, 1612);
+
+  setFont(c, 22, 600, 7);
+  c.fillStyle = T.dark ? 'rgba(255,255,255,0.38)' : 'rgba(43,42,51,0.38)';
+  c.fillText('MOMENT TIMER', W/2, 1656);
+
+  setFont(c, 24, 500, 1);
+  c.fillStyle = T.dark ? 'rgba(255,255,255,0.30)' : 'rgba(43,42,51,0.32)';
+  c.fillText('공부가 끝난 순간, 스토리 한 장', W/2, 1706);
+}
+function buildWeekCard(now){
+  const canvas = document.createElement('canvas');
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
+  const c = canvas.getContext('2d');
+  if(!c){ toast('이 브라우저에서는 카드를 만들 수 없어요'); return null; }
+  const data = weekCardData(now);
+  drawWeekCard(c, data);
+  lastCardURL = canvas.toDataURL('image/png');
+  return { url: lastCardURL, data: data };
+}
+function openWeekCard(now){
+  const db = DB.load();
+  const r = weekReport(db.sessions, now);
+  if(!r.total){ toast('이번 주 기록이 아직 없어요 · 한 세션을 채우면 주간 카드가 나와요'); return false; }
+  const built = buildWeekCard(now);
+  if(!built) return false;
+  currentCardKind = 'week';
+  currentCardSessionId = null;
+  $('cardImg').src = built.url;
+  const modal = $('cardModal');
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  const sc = $('sampleCard');
+  if(sc) sc.hidden = true;
+  $('cardNote').textContent = cardGuideText(typeof navigator !== 'undefined' && navigator ? navigator.userAgent : '');
+  document.body.style.overflow = 'hidden';
+  return true;
+}
+
 /* ── 기록 백업 · 내보내기 · 불러오기 (v0.16) ──
    - 기록은 이 브라우저(localStorage)에만 저장되므로, 기기를 바꾸거나 브라우저 데이터를 지우기 전에
      JSON 파일로 내보내 두고 다른 기기에서 불러와 id 기준으로 합칠 수 있다.
@@ -3246,10 +3650,11 @@ function cardData(sample, sessionId){
   };
 }
 
-function drawCard(c, d){
+/* 카드 배경(그라데이션·테마 장식·그레인·비네트·안쪽 테두리) — 세션 카드와 주간 카드가 함께 쓴다 (v0.22) */
+function drawCardBackdrop(c, themeName){
   const W = CARD_W, H = CARD_H;
-  const T = THEMES[d.theme] || THEMES.rain;
-  const rnd = mulberry32(d.theme.length * 977 + 41);
+  const T = THEMES[themeName] || THEMES.rain;
+  const rnd = mulberry32(String(themeName || 'rain').length * 977 + 41);
 
   /* 배경 */
   const g = c.createLinearGradient(0, 0, 0, H);
@@ -3260,7 +3665,7 @@ function drawCard(c, d){
   c.fillRect(0, 0, W, H);
 
   /* 테마별 장식 */
-  if(d.theme === 'rain'){
+  if(themeName === 'rain'){
     let gl = c.createRadialGradient(W*0.20, H*0.76, 0, W*0.20, H*0.76, W*0.85);
     gl.addColorStop(0, 'rgba(255,188,130,0.26)');
     gl.addColorStop(0.5, 'rgba(255,170,110,0.07)');
@@ -3287,7 +3692,7 @@ function drawCard(c, d){
     c.fillStyle = mist; c.fillRect(0, H*0.5, W, H*0.5);
   }
 
-  if(d.theme === 'neon'){
+  if(themeName === 'neon'){
     const g1 = c.createRadialGradient(W*0.18,H*0.16,0,W*0.18,H*0.16,W*0.8);
     g1.addColorStop(0,'rgba(200,80,255,0.26)');
     g1.addColorStop(1,'rgba(200,80,255,0)');
@@ -3328,7 +3733,7 @@ function drawCard(c, d){
     c.fillStyle = bar2; c.fillRect(W*0.62, H*0.62, W*0.30, H*0.03);
   }
 
-  if(d.theme === 'fire'){
+  if(themeName === 'fire'){
     const gl = c.createRadialGradient(W*0.5, H*1.0, 0, W*0.5, H*1.0, W*1.05);
     gl.addColorStop(0,'rgba(255,140,50,0.40)');
     gl.addColorStop(0.45,'rgba(255,110,40,0.12)');
@@ -3342,7 +3747,7 @@ function drawCard(c, d){
     }
   }
 
-  if(d.theme === 'dawn'){
+  if(themeName === 'dawn'){
     const sg = c.createRadialGradient(W*0.76, H*0.20, 0, W*0.76, H*0.20, W*0.95);
     sg.addColorStop(0,'rgba(255,224,190,0.70)');
     sg.addColorStop(0.22,'rgba(255,216,182,0.30)');
@@ -3385,6 +3790,13 @@ function drawCard(c, d){
   c.lineWidth = 1.5;
   roundRect(c, 44, 44, W-88, H-88, 26);
   c.stroke();
+
+  return T;
+}
+
+function drawCard(c, d){
+  const W = CARD_W, H = CARD_H;
+  const T = drawCardBackdrop(c, d.theme);
 
   /* ── 텍스트 ── */
   const ink = T.ink;
@@ -3555,6 +3967,7 @@ function drawCard(c, d){
 
 let lastCardURL = null;
 let currentCardSessionId = null;   // 오늘 패널에서 고른 세션의 카드 (v0.11)
+let currentCardKind = 'session';   // v0.22: 'session' 세션 카드 | 'week' 주간 카드
 
 /* 카드 저장·공유 안내 문구 (v0.8) — 기기에 맞는 가장 빠른 방법을 보여준다 */
 function isIosDevice(ua){
@@ -3589,6 +4002,7 @@ function openSessionCard(sessionId){
 }
 
 function openCard(sample, note, sessionId){
+  currentCardKind = 'session';
   if(!sample) currentCardSessionId = sessionId || null;
   const built = buildCard(sample, sample ? null : currentCardSessionId);
   if(!built) return;
@@ -3596,6 +4010,8 @@ function openCard(sample, note, sessionId){
   const modal = $('cardModal');
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
+  const sampleBtn = $('sampleCard');
+  if(sampleBtn) sampleBtn.hidden = false;
   $('sampleCard').textContent = built.data.sample ? '내 기록으로 보기' : '샘플 카드로 보기';
   $('cardNote').textContent = note || (built.data.sample
     ? '지금은 샘플이에요 · 25분만 채우면 내 기록으로 바뀝니다'
@@ -3609,7 +4025,10 @@ function closeCard(){
   document.body.style.overflow = '';
   // 닫을 때 샘플 상태 초기화
   $('sampleCard').textContent = '샘플 카드로 보기';
+  const sampleBtn = $('sampleCard');
+  if(sampleBtn) sampleBtn.hidden = false;
   currentCardSessionId = null;
+  currentCardKind = 'session';
 }
 
 function downloadCard(){
@@ -3617,7 +4036,7 @@ function downloadCard(){
   const a = document.createElement('a');
   const d = new Date();
   a.href = lastCardURL;
-  a.download = 'moment-timer_' + todayKey(d) + '.png';
+  a.download = 'moment-timer' + (currentCardKind === 'week' ? '-week' : '') + '_' + todayKey(d) + '.png';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -3631,7 +4050,7 @@ async function shareCard(){
     const blob = await res.blob();
     const file = new File([blob], 'moment-timer.png', { type:'image/png' });
     if(navigator.canShare && navigator.canShare({ files:[file] })){
-      await navigator.share({ files:[file], text:'오늘의 집중 기록 · 모멘트타이머' });
+      await navigator.share({ files:[file], text: (currentCardKind === 'week' ? '이번 주 공부 기록' : '오늘의 집중 기록') + ' · 모멘트타이머' });
     }else{
       toast('이 브라우저는 공유를 지원하지 않아요. 저장 후 인스타에 올려주세요');
     }
@@ -4045,7 +4464,7 @@ function renderAccountUI(){
 
 /* 모달 열기/닫기 (카드 모달과 함께 한 곳에서 관리) */
 function anyModalOpen(){
-  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal', 'statsModal'].some(function(id){
+  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal', 'statsModal', 'weekModal'].some(function(id){
     const m = $(id);
     return !!(m && m.classList && m.classList.contains('open'));
   });
@@ -4613,6 +5032,11 @@ function bind(){
   $('statsBtn').addEventListener('click', openStatsModal);
   $('closeStats').addEventListener('click', closeStatsModal);
   $('statsModal').addEventListener('click', (e) => { if(e.target === $('statsModal')) closeStatsModal(); });
+  // 주간 리포트 · 주간 카드 (v0.22)
+  $('weekBtn').addEventListener('click', () => openWeeklyModal());
+  $('closeWeek').addEventListener('click', closeWeeklyModal);
+  $('weekModal').addEventListener('click', (e) => { if(e.target === $('weekModal')) closeWeeklyModal(); });
+  $('weekCardBtn').addEventListener('click', () => { if(openWeekCard()) closeWeeklyModal(); });
   // 지운 기록 되돌리기 (v0.21)
   $('toastAct').addEventListener('click', runToastAction);
   $('cardBtn').addEventListener('click', () => {
