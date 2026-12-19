@@ -386,12 +386,17 @@
   .xbtn{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;border:1px solid var(--line);
     background:rgba(255,255,255,.08);color:#fff;width:38px;height:38px;border-radius:99px;font-size:17px;cursor:pointer;z-index:2}
 
-  /* toast */
-  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
-    background:rgba(20,20,28,.94);border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:600;
-    padding:11px 16px;border-radius:99px;z-index:60;opacity:0;pointer-events:none;transition:.3s;
-    box-shadow:0 16px 40px rgba(0,0,0,.5);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* toast (v0.21: 되돌리기 버튼이 붙을 수 있는 바) */
+  .toastbar{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    display:flex;align-items:center;gap:8px;z-index:60;max-width:92vw;opacity:0;pointer-events:none;transition:.3s}
+  .toastbar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast{background:rgba(20,20,28,.94);border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:600;
+    padding:11px 16px;border-radius:99px;box-shadow:0 16px 40px rgba(0,0,0,.5);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .toastact{flex:none;min-height:44px;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.16);color:#fff;
+    font-family:inherit;font-size:12.5px;font-weight:700;padding:11px 15px;border-radius:99px;cursor:pointer;white-space:nowrap}
+  .toastact:active{transform:scale(.97)}
+  .toastact:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
 
   footer{margin-top:16px;text-align:center;font-size:10.5px;color:rgba(243,240,248,.32);line-height:1.7}
   footer b{color:rgba(243,240,248,.55);font-weight:650}
@@ -467,6 +472,7 @@
   body.light .theme[aria-pressed="true"] .sw{opacity:1}
   /* 다크 표면(토스트·카드 모달)은 라이트 테마에서도 밝은 글자 유지 */
   body.light .toast{color:#fff8f2;background:rgba(43,42,51,.94);border-color:rgba(255,255,255,.16)}
+  body.light .toastact{color:#fff8f2;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.26)}
   body.light .xbtn{color:#fff;border-color:rgba(255,255,255,.18)}
   body.light .modal .btn.primary{color:#0a0a10;background:linear-gradient(160deg,#fff,#dcd9ef);box-shadow:0 14px 34px rgba(0,0,0,.4)}
   body.light .modal .btn.ghost{color:#f3f0f8;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
@@ -733,7 +739,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.20 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.21 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -938,7 +944,10 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toastbar" id="toastBar" role="status" aria-live="polite">
+  <div class="toast" id="toast"></div>
+  <button class="toastact" id="toastAct" type="button" hidden>되돌리기</button>
+</div>
 
 <!-- Supabase JS v2 (로그인·클라우드 동기화용) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
@@ -1052,12 +1061,48 @@ function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 let toastTimer = null;
-function toast(msg){
+let toastAction = null;
+// v0.21: 토스트에 '되돌리기' 같은 동작 버튼을 붙일 수 있다 (opts.actionLabel · opts.onAction · opts.ms)
+function toast(msg, opts){
   const el = $('toast');
+  const bar = $('toastBar');
+  const act = $('toastAct');
   el.textContent = msg;
   el.classList.add('show');
+  if(bar) bar.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  const withAction = !!(opts && opts.actionLabel && typeof opts.onAction === 'function');
+  if(act){
+    if(withAction){
+      act.textContent = opts.actionLabel;
+      act.hidden = false;
+      toastAction = opts.onAction;
+    } else {
+      act.hidden = true;
+      toastAction = null;
+      undoDelete = null;
+    }
+  } else if(!withAction){
+    undoDelete = null;
+  }
+  toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    if(bar) bar.classList.remove('show');
+    if(act) act.hidden = true;
+    toastAction = null;
+    if(withAction) undoDelete = null;
+  }, (opts && opts.ms) || 2200);
+}
+function runToastAction(){
+  const fn = toastAction;
+  if(typeof fn !== 'function') return false;
+  toastAction = null;
+  clearTimeout(toastTimer);
+  const act = $('toastAct'); if(act) act.hidden = true;
+  const bar = $('toastBar'); if(bar) bar.classList.remove('show');
+  const el = $('toast'); if(el) el.classList.remove('show');
+  fn();
+  return true;
 }
 
 /* ── 2. 저장소 ─────────────────────────────────────────── */
@@ -1109,6 +1154,18 @@ const DB = {
   removeSession(id){
     const data = DB.load();
     data.sessions = data.sessions.filter(s => s.id !== id);
+    const ok = DB.save(data);
+    cloudMarkDirty();
+    return ok;
+  },
+  // 지운 기록 되돌리기 (v0.21) — 원래 자리에 다시 넣는다. 같은 id가 이미 있으면 아무것도 하지 않는다
+  restoreSession(rec, index){
+    if(!rec || !rec.id) return false;
+    const data = DB.load();
+    if(data.sessions.some(s => s && s.id === rec.id)) return false;
+    const at = (typeof index === 'number' && index >= 0 && index <= data.sessions.length) ? index : 0;
+    data.sessions.splice(at, 0, rec);
+    if(data.sessions.length > 300) data.sessions.length = 300;
     const ok = DB.save(data);
     cloudMarkDirty();
     return ok;
@@ -2963,6 +3020,32 @@ function submitAddSession(){
   return { ok:true, id: rec.id, rec: rec };
 }
 
+/* ── 7.5 기록 삭제 되돌리기 (v0.21) ─────────────────────── */
+const UNDO_MS = 6000;
+let undoDelete = null;   // 마지막으로 지운 기록 { session, index }
+
+function deleteSession(id){
+  const db = DB.load();
+  let idx = -1;
+  for(let i = 0; i < db.sessions.length; i++){ if(db.sessions[i] && db.sessions[i].id === id){ idx = i; break; } }
+  if(idx < 0){ toast('그 기록을 찾을 수 없어요'); return { ok:false, reason:'missing' }; }
+  const session = Object.assign({}, db.sessions[idx]);
+  DB.removeSession(id);
+  undoDelete = { session: session, index: idx };
+  renderToday();
+  toast('기록을 지웠어요', { actionLabel: '되돌리기', onAction: undoDeleteLast, ms: UNDO_MS });
+  return { ok:true, session: session };
+}
+function undoDeleteLast(){
+  if(!undoDelete){ toast('되돌릴 기록이 없어요'); return { ok:false, reason:'nothing' }; }
+  const u = undoDelete;
+  undoDelete = null;
+  if(!DB.restoreSession(u.session, u.index)){ toast('기록을 되돌리지 못했어요'); return { ok:false, reason:'restore' }; }
+  renderToday();
+  toast('기록을 되돌렸어요');
+  return { ok:true };
+}
+
 function renderToday(){
   const db = DB.load();
   if(state.followToday !== false) state.viewDay = todayKey();
@@ -3023,9 +3106,7 @@ function renderToday(){
     del.textContent = '×';
     del.addEventListener('click', (e) => {
       if(e && e.stopPropagation) e.stopPropagation();
-      DB.removeSession(s.id);
-      renderToday();
-      toast('기록을 지웠어요');
+      deleteSession(s.id);
     });
 
     // 이 세션 기록 수정 (v0.17) — 과목·한 줄 기록·공부 시간
@@ -4532,6 +4613,8 @@ function bind(){
   $('statsBtn').addEventListener('click', openStatsModal);
   $('closeStats').addEventListener('click', closeStatsModal);
   $('statsModal').addEventListener('click', (e) => { if(e.target === $('statsModal')) closeStatsModal(); });
+  // 지운 기록 되돌리기 (v0.21)
+  $('toastAct').addEventListener('click', runToastAction);
   $('cardBtn').addEventListener('click', () => {
     const db = DB.load();
     const has = db.sessions.some(s => s.date === todayKey());
