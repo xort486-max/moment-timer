@@ -331,6 +331,20 @@
   body.light .hm.fut{background:transparent;border-color:rgba(40,40,60,.15)}
   body.light .hm.today{box-shadow:0 0 0 2px rgba(43,42,51,.62) inset}
   body.light .hm.on{outline-color:#2b2a33}
+  /* ── 전체 학습 통계 (v0.20) — 지금까지 모은 기록 전체의 누적 리포트 ── */
+  .todayacts{display:flex;align-items:center;gap:6px;flex:none}
+  .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+  .statcell{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05)}
+  .statcell span{display:block;font-size:10.5px;color:var(--dim2);font-weight:650;margin-bottom:3px}
+  .statcell b{display:block;font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  body.light .statcell{background:rgba(255,255,255,.72);border-color:rgba(43,42,51,.14)}
+  .statweeks{display:flex;flex-direction:column;gap:6px}
+  .statwk{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;font-size:11px;color:var(--dim);font-weight:600}
+  .statwk .wkbar{display:block;height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .statwk .wkbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8fb8ff,#ff6ed7);min-width:2px}
+  .statwk b{font-weight:750;color:var(--ink);font-variant-numeric:tabular-nums}
+  .statempty{font-size:11.5px;color:var(--dim2);line-height:1.5}
+  body.light .statwk .wkbar{background:rgba(43,42,51,.10)}
   /* ── 기록 백업 · 내보내기 · 불러오기 (v0.16) ── */
   .backup{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.10)}
   .backup .btn{flex:1 1 auto;padding:9px 8px;font-size:11.5px;border-radius:11px;white-space:nowrap}
@@ -665,7 +679,10 @@
       <section class="panel" id="todayPanel" aria-label="오늘 기록">
         <div class="todayhead">
           <div class="rowlabel" id="todayLabel">오늘의 집중</div>
-          <button class="btn ghost sm addrec" id="addRecBtn" type="button" title="타이머 없이 공부한 시간을 기록에 더해요">＋ 기록 추가</button>
+          <div class="todayacts">
+            <button class="btn ghost sm addrec" id="addRecBtn" type="button" title="타이머 없이 공부한 시간을 기록에 더해요">＋ 기록 추가</button>
+            <button class="btn ghost sm addrec" id="statsBtn" type="button" title="지금까지 모은 공부 기록 전체 통계 보기">📈 전체 통계</button>
+          </div>
         </div>
         <div class="exam" id="examBox" role="group" aria-label="시험 D-day">
           <button class="examtext" id="examText" type="button" hidden></button>
@@ -716,7 +733,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.19 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.20 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -898,6 +915,26 @@
       <button class="btn primary" id="addSave" type="button">추가</button>
       <button class="btn ghost" id="addCancel" type="button">취소</button>
     </div>
+  </div>
+</div>
+
+<!-- stats modal (전체 학습 통계) v0.20 -->
+<div class="modal" id="statsModal" role="dialog" aria-modal="true" aria-label="전체 학습 통계" aria-hidden="true">
+  <div class="dlg">
+    <button class="dlgx" id="closeStats" type="button" aria-label="닫기">✕</button>
+    <h2>📈 전체 학습 통계</h2>
+    <p class="sub" id="statsSub">지금까지 모은 공부 기록을 모두 합쳤어요.</p>
+    <div class="statgrid" id="statsGrid" role="group" aria-label="전체 요약"></div>
+    <div class="field">
+      <label>과목별 누적</label>
+      <div class="sbar" id="statsSubjBar" aria-hidden="true"></div>
+      <div class="slegend" id="statsSubjLegend"></div>
+    </div>
+    <div class="field">
+      <label>최근 4주 주별 합계</label>
+      <div class="statweeks" id="statsWeeks" role="group" aria-label="최근 4주 주별 합계"></div>
+    </div>
+    <p class="note">기록은 이 브라우저에만 저장돼요 · 로그인하면 클라우드에도 동기화돼요</p>
   </div>
 </div>
 
@@ -1851,6 +1888,7 @@ function handleKey(e){
     if($('privacyModal').classList.contains('open')){ closeModalEl('privacyModal'); return 'close'; }
     if($('editModal').classList.contains('open')){ closeEditModal(); return 'close'; }
     if($('addModal').classList.contains('open')){ closeAddModal(); return 'close'; }
+    if($('statsModal').classList.contains('open')){ closeStatsModal(); return 'close'; }
     return '';
   }
   const t = e.target || {};
@@ -2480,6 +2518,124 @@ function renderHeat(db, now){
   if(box) box.setAttribute('aria-label', '최근 8주 잔디: 공부한 날 ' + hs.days + '일 · 총 ' + (hs.total > 0 ? fmtDurKo(hs.total) : '0분'));
   return hs;
 }
+
+/* ── 전체 학습 통계 (v0.20) ──
+   - 지금까지 모은 모든 공부 기록을 합친 누적 리포트를 모달로 보여준다.
+   - 오늘·보고 있는 날 기준인 과목별 막대와 달리, 여기 숫자는 기록 전체 기준이다.
+   - 요약 4칸(총 공부 시간·공부한 날·총 세션·최고 연속) · 과목별 누적 · 최근 4주(7일 단위) 합계.
+   - 새로 수집하는 정보 없음 — 이미 저장된 세션(날짜·과목·ms)을 브라우저 안에서 더하기만 한다. */
+const STATS_WEEKS = 4;
+
+function overallStats(sessions, now){
+  const d = now || new Date();
+  const by = {};
+  const byDay = {};
+  let total = 0, count = 0;
+  (sessions || []).forEach(function(s){
+    if(!s || typeof s !== 'object' || typeof s.ms !== 'number' || !isFinite(s.ms) || s.ms <= 0) return;
+    total += s.ms;
+    count++;
+    const k = s.subject || '자율';
+    by[k] = (by[k] || 0) + s.ms;
+    if(typeof s.date === 'string' && s.date) byDay[s.date] = (byDay[s.date] || 0) + s.ms;
+  });
+  const dayKeys = Object.keys(byDay);
+  const list = Object.keys(by).map(function(k){
+    return { subject: k, ms: by[k], pct: total > 0 ? Math.round((by[k] / total) * 100) : 0, color: subjectColor(k) };
+  }).sort(function(a, b){ return b.ms - a.ms; });
+  const weeks = [];
+  for(let i = STATS_WEEKS - 1; i >= 0; i--){
+    let ms = 0;
+    for(let j = 0; j < 7; j++) ms += byDay[shiftDayKey(d, -(i * 7 + j))] || 0;
+    weeks.push({ idx: i, ms: ms, label: i === 0 ? '최근 7일' : ((i * 7 + 1) + '~' + (i * 7 + 7) + '일 전') });
+  }
+  let bestDay = null;
+  dayKeys.forEach(function(k){ if(!bestDay || byDay[k] > bestDay.ms) bestDay = { key: k, ms: byDay[k] }; });
+  const st = streakInfo(sessions || [], d);
+  return {
+    total: total, count: count, days: dayKeys.length,
+    avg: dayKeys.length > 0 ? Math.round(total / dayKeys.length) : 0,
+    bestDay: bestDay, list: list, weeks: weeks,
+    bestStreak: st.best, currentStreak: st.current
+  };
+}
+
+function renderStats(now){
+  const db = DB.load();
+  const st = overallStats(db.sessions, now);
+  const grid = $('statsGrid');
+  if(grid){
+    grid.innerHTML = '';
+    const tiles = [
+      ['총 공부 시간', st.total > 0 ? fmtDurKo(st.total) : '0분'],
+      ['공부한 날', st.days + '일'],
+      ['총 세션', st.count + '개'],
+      ['최고 연속', st.bestStreak + '일']
+    ];
+    tiles.forEach(function(t){
+      const cell = document.createElement('div');
+      cell.className = 'statcell';
+      const lab = document.createElement('span');
+      lab.textContent = t[0];
+      const val = document.createElement('b');
+      val.textContent = t[1];
+      cell.appendChild(lab); cell.appendChild(val);
+      grid.appendChild(cell);
+    });
+    if(grid.setAttribute) grid.setAttribute('aria-label', '전체 요약: ' + tiles.map(function(t){ return t[0] + ' ' + t[1]; }).join(', '));
+  }
+  const bar = $('statsSubjBar'), leg = $('statsSubjLegend');
+  if(bar && leg){
+    bar.innerHTML = ''; leg.innerHTML = '';
+    if(st.list.length){
+      st.list.forEach(function(x){
+        const seg = document.createElement('i');
+        seg.style.width = Math.max(2, (x.ms / st.total) * 100).toFixed(1) + '%';
+        seg.style.background = x.color;
+        bar.appendChild(seg);
+        const item = document.createElement('span');
+        item.className = 'sleg';
+        item.innerHTML = '<i style="background:' + x.color + '"></i>' + escapeHtml(x.subject) +
+          ' <b>' + fmtDurKo(x.ms) + '</b> <em>' + x.pct + '%</em>';
+        leg.appendChild(item);
+      });
+    }else{
+      const empty = document.createElement('div');
+      empty.className = 'statempty';
+      empty.textContent = '아직 과목별 기록이 없어요.';
+      leg.appendChild(empty);
+    }
+  }
+  const weeks = $('statsWeeks');
+  if(weeks){
+    weeks.innerHTML = '';
+    const max = st.weeks.reduce(function(a, w){ return Math.max(a, w.ms); }, 0);
+    st.weeks.forEach(function(w){
+      const row = document.createElement('div');
+      row.className = 'statwk';
+      const lab = document.createElement('span'); lab.textContent = w.label;
+      const track = document.createElement('span'); track.className = 'wkbar';
+      const fill = document.createElement('i');
+      fill.style.width = (max > 0 ? Math.round((w.ms / max) * 100) : 0) + '%';
+      track.appendChild(fill);
+      const val = document.createElement('b'); val.textContent = w.ms > 0 ? fmtDurKo(w.ms) : '0분';
+      row.appendChild(lab); row.appendChild(track); row.appendChild(val);
+      weeks.appendChild(row);
+    });
+    if(weeks.setAttribute) weeks.setAttribute('aria-label', '최근 4주 주별 합계: ' + st.weeks.map(function(w){ return w.label + ' ' + (w.ms > 0 ? fmtDurKo(w.ms) : '0분'); }).join(', '));
+  }
+  const sub = $('statsSub');
+  if(sub) sub.textContent = st.total > 0
+    ? '지금까지 ' + st.days + '일 · ' + st.count + '개 세션을 모았어요. 공부한 날 하루 평균 ' + fmtDurKo(st.avg) + '.'
+    : '아직 기록이 없어요. 25분을 채우면 여기에 쌓여요.';
+  return st;
+}
+function openStatsModal(){
+  renderStats();
+  openModalEl('statsModal');
+  return true;
+}
+function closeStatsModal(){ closeModalEl('statsModal'); }
 
 /* ── 기록 백업 · 내보내기 · 불러오기 (v0.16) ──
    - 기록은 이 브라우저(localStorage)에만 저장되므로, 기기를 바꾸거나 브라우저 데이터를 지우기 전에
@@ -3808,7 +3964,7 @@ function renderAccountUI(){
 
 /* 모달 열기/닫기 (카드 모달과 함께 한 곳에서 관리) */
 function anyModalOpen(){
-  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal'].some(function(id){
+  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal', 'statsModal'].some(function(id){
     const m = $(id);
     return !!(m && m.classList && m.classList.contains('open'));
   });
@@ -4372,6 +4528,10 @@ function bind(){
   $('addMin').addEventListener('keydown', (e) => {
     if(e && (e.key === 'Enter' || e.keyCode === 13)){ if(e.preventDefault) e.preventDefault(); submitAddSession(); }
   });
+  // 전체 학습 통계 (v0.20)
+  $('statsBtn').addEventListener('click', openStatsModal);
+  $('closeStats').addEventListener('click', closeStatsModal);
+  $('statsModal').addEventListener('click', (e) => { if(e.target === $('statsModal')) closeStatsModal(); });
   $('cardBtn').addEventListener('click', () => {
     const db = DB.load();
     const has = db.sessions.some(s => s.date === todayKey());
