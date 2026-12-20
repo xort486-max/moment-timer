@@ -242,6 +242,24 @@
     touch-action:manipulation}
   .gchip:hover{color:var(--ink);background:rgba(255,255,255,.09)}
   .gchip[aria-pressed="true"]{color:#0b0b12;background:rgba(255,255,255,.92);border-color:transparent}
+  /* ── 과목별 오늘 목표 (v0.23) — 과목마다 목표 시간을 따로 정해 진행률을 보여준다 ── */
+  .sgrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.09)}
+  .sgbtn{border:1px solid rgba(143,184,255,.28);background:rgba(143,184,255,.10);color:var(--ink);
+    font:inherit;font-size:11px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer;transition:.2s;
+    touch-action:manipulation}
+  .sgbtn:hover{background:rgba(143,184,255,.20);border-color:rgba(143,184,255,.5)}
+  .sgsum{font-size:10.5px;color:var(--dim2);font-weight:650;font-variant-numeric:tabular-nums}
+  .sleg.hasgoal{white-space:normal;flex-wrap:wrap}
+  .sleg .sgoal{font-size:9.5px;font-weight:750;color:#bcd4ff;background:rgba(143,184,255,.16);
+    border-radius:6px;padding:1px 5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sleg .sgoal.done{color:#ffcf8f;background:rgba(255,176,102,.20)}
+  .dlg .sgsect{font-size:11px;color:var(--dim);font-weight:700;margin:2px 0 6px}
+  .dlg .sgsubjs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .dlg .sgsubj{font-size:11.5px;padding:7px 10px}
+  .dlg .sgchip{margin-left:2px;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:6px;
+    background:rgba(143,184,255,.18);color:#bcd4ff}
+  .dlg .sgsubj[aria-pressed="true"] .sgchip{background:rgba(255,255,255,.22);color:var(--ink)}
+  .dlg .sgopts{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
 
   /* ── 시험 D-day (v0.15) — 시험까지 남은 날을 오늘 패널과 인증 카드에 보여준다 ── */
   .exam{margin:0 0 12px}
@@ -475,6 +493,13 @@
   body.light .gchip{background:rgba(255,255,255,.62);border-color:rgba(40,40,60,.14);color:rgba(43,42,51,.74)}
   body.light .gchip:hover{color:#2b2a33;background:rgba(255,255,255,.92)}
   body.light .gchip[aria-pressed="true"]{color:#fff8f2;background:#2b2a33;border-color:transparent}
+  body.light .sgrow{border-top-color:rgba(40,40,60,.12)}
+  body.light .sgbtn{background:rgba(98,132,196,.12);border-color:rgba(98,132,196,.30);color:#2b2a33}
+  body.light .sgbtn:hover{background:rgba(98,132,196,.20)}
+  body.light .sleg .sgoal{background:rgba(98,132,196,.14);color:#2f5ea8}
+  body.light .sleg .sgoal.done{background:rgba(240,180,138,.32);color:#8a4a1e}
+  body.light .dlg .sgchip{background:rgba(98,132,196,.16);color:#2f5ea8}
+  body.light .dlg .sgsubj[aria-pressed="true"] .sgchip{background:rgba(43,42,51,.12);color:#2b2a33}
   body.light .subjadd input{background:rgba(255,255,255,.72);border-color:rgba(40,40,60,.16)}
   body.light .subjadd input:focus{background:#fff;border-color:rgba(40,40,60,.34)}
   body.light :focus-visible{outline-color:rgba(43,42,51,.55)}
@@ -743,6 +768,10 @@
           <div class="goalbar" aria-hidden="true"><i id="goalFill"></i></div>
           <div class="goalmsg" id="goalMsg">목표 시간을 고르면 오늘 달성률을 보여드려요</div>
           <div class="goalchips" id="goalRow" role="group" aria-label="오늘 목표 시간 선택"></div>
+          <div class="sgrow">
+            <button class="sgbtn" id="subjGoalBtn" type="button" title="과목마다 오늘 목표 시간을 따로 정해요">🎯 과목별 목표</button>
+            <span class="sgsum" id="subjGoalSum">과목별 목표 없음</span>
+          </div>
         </div>
         <div class="slist" id="sessionList"></div>
         <div class="backup" id="backupBox" role="group" aria-label="기록 백업">
@@ -758,7 +787,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.22 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.23 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -982,6 +1011,21 @@
     <div class="authmsg" id="weekMsg" role="status" aria-live="polite"></div>
     <button class="btn primary wide" id="weekCardBtn" type="button" title="이번 주 기록을 9:16 인스타 스토리 카드로 뽑아요">📸 주간 카드 뽑기</button>
     <p class="note">이번 주(일~토) 기록 기준이에요 · 카드는 이 기기 안에서만 그려지고 어디로도 전송되지 않아요.</p>
+  </div>
+</div>
+
+<!-- subject goal modal (과목별 오늘 목표) v0.23 -->
+<div class="modal" id="subjGoalModal" role="dialog" aria-modal="true" aria-label="과목별 목표" aria-hidden="true">
+  <div class="dlg">
+    <button class="dlgx" id="closeSubjGoal" type="button" aria-label="닫기">✕</button>
+    <h2>🎯 과목별 목표</h2>
+    <p class="sub">과목마다 오늘 목표 시간을 따로 정할 수 있어요. 목표를 정한 과목은 <b>과목별 공부 시간</b> 막대에 진행률이 함께 보이고, 목표를 채우면 달성 표시가 떠요.</p>
+    <div class="sgsect">과목</div>
+    <div class="sgsubjs" id="sgSubjects" role="group" aria-label="목표를 정할 과목"></div>
+    <div class="sgsect" id="sgGoalFor">목표 시간</div>
+    <div class="sgopts" id="sgGoals" role="group" aria-label="과목 목표 시간 선택"></div>
+    <div class="authmsg" id="sgMsg" role="status" aria-live="polite"></div>
+    <p class="note">과목별 목표는 오늘 하루 기준이에요 · 다른 설정처럼 이 브라우저(로그인하면 클라우드)에만 저장돼요</p>
   </div>
 </div>
 
@@ -1988,6 +2032,7 @@ function handleKey(e){
     if($('addModal').classList.contains('open')){ closeAddModal(); return 'close'; }
     if($('statsModal').classList.contains('open')){ closeStatsModal(); return 'close'; }
     if($('weekModal').classList.contains('open')){ closeWeeklyModal(); return 'close'; }
+    if($('subjGoalModal').classList.contains('open')){ closeSubjGoalModal(); return 'close'; }
     return '';
   }
   const t = e.target || {};
@@ -2072,10 +2117,15 @@ function finishTimer(manual){
     theme: state.theme,
     ms: ms
   };
-  const goalBefore = goalInfo(DB.load(), now).achieved;
+  const dbBefore = DB.load();
+  const goalBefore = goalInfo(dbBefore, now).achieved;
+  const subjBefore = subjectGoalAchieved(dbBefore, rec.subject, now);
   DB.addSession(rec);
-  const goalAfter = goalInfo(DB.load(), now);
+  const dbAfter = DB.load();
+  const goalAfter = goalInfo(dbAfter, now);
   const goalJustDone = goalAfter.goalMin > 0 && goalAfter.achieved && !goalBefore;
+  const subjGoalJustDone = !subjBefore && subjectGoalAchieved(dbAfter, rec.subject, now);
+  const subjGoalMin = subjGoalJustDone ? (subjectGoals(dbAfter)[rec.subject] || 0) : 0;
   if(chimeEnabled()) Sound.chime();
   state.acc = 0;
   state.duration = modeDuration();
@@ -2089,8 +2139,10 @@ function finishTimer(manual){
   const pomodoro = !manual && (state.mode === 'focus25' || state.mode === 'focus50' || state.mode === 'custom');
   let note = '';
   if(goalJustDone) note = '🎯 오늘 목표 ' + goalLabel(goalAfter.goalMin) + ' 달성!';
+  else if(subjGoalJustDone) note = '🎯 ' + rec.subject + ' 목표 ' + goalLabel(subjGoalMin) + ' 달성!';
   else if(pomodoro) note = '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요';
-  if(goalJustDone && pomodoro) note += ' · ☕ 5분 휴식도 골라봐요';
+  if(goalJustDone && subjGoalJustDone) note += ' · ' + rec.subject + ' 목표도 달성!';
+  if((goalJustDone || subjGoalJustDone) && pomodoro) note += ' · ☕ 5분 휴식도 골라봐요';
   if(state.restoredDone) note = '그 사이 타이머가 다 끝나 있어서 카드로 저장했어요';
   openCard(false, note, rec.id);   // 방금 끝난 이 세션 기록으로 카드 생성 (v0.11)
   // 자동 이어가기(opt-in): 집중이 자연 종료되면 5분 휴식을 자동으로 시작(카드 모달 뒤에서 진행)
@@ -2098,10 +2150,11 @@ function finishTimer(manual){
   if(pomodoro && !manual && autoNextEnabled() && !state.restoredDone){
     setMode('break');
     startTimer();
-    toast((goalJustDone ? '🎯 오늘 목표 달성! ' : '집중 완료! ') + '☕ 5분 휴식이 자동으로 시작됐어요');
+    toast((goalJustDone ? '🎯 오늘 목표 달성! ' : (subjGoalJustDone ? '🎯 ' + rec.subject + ' 목표 달성! ' : '집중 완료! ')) + '☕ 5분 휴식이 자동으로 시작됐어요');
     return;
   }
   if(goalJustDone) toast('🎯 오늘 목표 달성! 카드가 나왔어요');
+  else if(subjGoalJustDone) toast('🎯 ' + rec.subject + ' 목표 달성! 카드가 나왔어요');
   else toast(manual ? '세션을 기록했어요'
     : (pomodoro ? '집중 완료! 카드가 나왔어요 · 5분 쉬어볼까요?' : '집중 완료! 카드가 나왔어요'));
 }
@@ -2301,8 +2354,151 @@ function renderGoal(now){
       c.setAttribute('aria-pressed', String(Number(c.dataset.goal) === g.goalMin));
     }
   }
+  const sum = $('subjGoalSum');
+  if(sum){
+    const pg = subjectGoalProgress(DB.load(), todayKey(now || new Date()), now);
+    sum.textContent = subjectGoalSummaryText(pg);
+  }
   return g;
 }
+
+/* ── 과목별 오늘 목표 (v0.23) ──
+   - 오늘 목표(전체)와 별개로 과목마다 목표 시간을 정해 진행률을 보여준다.
+   - settings.subjectGoals = { '수학': 60, ... }(분) · 기본 6과목 + 직접 추가한 과목.
+   - 목표는 강제가 아니라 기준: 과목별 공부 시간 막대에 '목표 1시간 · 67%' 처럼 표시한다.
+   - 과목별 목표는 오늘 하루 기준이라 지난 날을 볼 때는 표시하지 않는다. */
+const SUBJ_GOAL_MAX = 720;
+function subjectGoals(db){
+  const s = (db || DB.load()).settings || {};
+  const raw = (s.subjectGoals && typeof s.subjectGoals === 'object' && !Array.isArray(s.subjectGoals)) ? s.subjectGoals : {};
+  const valid = allSubjects(db);
+  const out = {};
+  Object.keys(raw).forEach((k) => {
+    if(!valid.some(x => x.key === k)) return;
+    const n = Math.round(Number(raw[k]));
+    if(!isFinite(n) || n <= 0) return;
+    out[k] = Math.min(SUBJ_GOAL_MAX, n);
+  });
+  return out;
+}
+function subjectGoalProgress(db, key, now){
+  const d = now || new Date();
+  const dayKey = key || todayKey(d);
+  const base = db || DB.load();
+  const st = subjectStats(base.sessions, dayKey);
+  const goals = dayKey === todayKey(d) ? subjectGoals(base) : {};
+  const list = st.list.map((x) => {
+    const gm = goals[x.subject] || 0;
+    const goalMs = gm * 60000;
+    return {
+      subject: x.subject, ms: x.ms, pct: x.pct, color: x.color,
+      hasGoal: gm > 0, goalMin: gm, goalMs: goalMs,
+      goalPct: goalMs > 0 ? Math.floor((x.ms / goalMs) * 100) : 0,
+      achieved: goalMs > 0 && x.ms >= goalMs
+    };
+  });
+  allSubjects(base).forEach((s) => {
+    const gm = goals[s.key] || 0;
+    if(gm <= 0) return;
+    if(list.some(x => x.subject === s.key)) return;
+    list.push({ subject: s.key, ms: 0, pct: 0, color: s.color, hasGoal: true, goalMin: gm, goalMs: gm * 60000, goalPct: 0, achieved: false });
+  });
+  const withGoal = list.filter(x => x.hasGoal);
+  return {
+    total: st.total, list: list,
+    goalCount: Object.keys(goals).length,
+    goalDone: withGoal.filter(x => x.achieved).length
+  };
+}
+function subjectGoalAchieved(db, subject, now){
+  if(!subject) return false;
+  const d = now || new Date();
+  const p = subjectGoalProgress(db, todayKey(d), d);
+  const row = p.list.find(x => x.subject === subject);
+  return !!(row && row.hasGoal && row.achieved);
+}
+function subjectGoalSummaryText(p){
+  if(!p || !p.goalCount) return '과목별 목표 없음';
+  if(p.goalDone >= p.goalCount) return '과목 목표 ' + p.goalCount + '개 모두 달성 🎉';
+  return '과목 목표 ' + p.goalCount + '개 · ' + p.goalDone + '개 달성';
+}
+function setSubjectGoal(subject, min){
+  const key = sanitizeSubjectName(subject);
+  if(!key || !allSubjects().some(x => x.key === key)) return null;
+  const n0 = Number(min);
+  const n = (!isFinite(n0) || n0 <= 0) ? 0 : Math.min(SUBJ_GOAL_MAX, Math.round(n0));
+  const goals = subjectGoals();
+  if(n > 0) goals[key] = n; else delete goals[key];
+  DB.patchSettings({ subjectGoals: goals });
+  renderToday();
+  if($('subjGoalModal') && $('subjGoalModal').classList.contains('open')){ buildSubjGoalSubjects(); buildSubjGoalOptions(); }
+  toast(n > 0 ? '‘' + key + '’ 목표를 ' + goalLabel(n) + '으로 정했어요' : '‘' + key + '’ 목표를 해제했어요');
+  return n;
+}
+let sgSelected = null;
+function buildSubjGoalSubjects(){
+  const row = $('sgSubjects');
+  if(!row) return;
+  row.innerHTML = '';
+  const goals = subjectGoals();
+  allSubjects().forEach((s) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'subj sgsubj' + (s.custom ? ' cusubj' : '');
+    b.dataset.subject = s.key;
+    b.setAttribute('aria-pressed', String(s.key === sgSelected));
+    b.setAttribute('aria-label', s.key + (goals[s.key] ? ' · 목표 ' + goalLabel(goals[s.key]) : ' · 목표 없음'));
+    b.innerHTML = '<i style="background:' + s.color + '"></i>' + escapeHtml(s.key) +
+      (goals[s.key] ? '<span class="sgchip">' + goalLabel(goals[s.key]) + '</span>' : '');
+    b.addEventListener('click', () => selectSubjGoalSubject(s.key));
+    row.appendChild(b);
+  });
+}
+function buildSubjGoalOptions(){
+  const row = $('sgGoals');
+  if(!row) return;
+  row.innerHTML = '';
+  const goals = subjectGoals();
+  const cur = (sgSelected && goals[sgSelected]) ? goals[sgSelected] : 0;
+  const opts = GOAL_PRESETS.map(m => ({ min: m, label: goalLabel(m) }));
+  opts.push({ min: 0, label: '없음' });
+  opts.forEach((o) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gchip';
+    b.dataset.goal = String(o.min);
+    b.textContent = o.label;
+    b.setAttribute('aria-pressed', String(o.min === cur));
+    b.addEventListener('click', () => setSubjectGoal(sgSelected, o.min));
+    row.appendChild(b);
+  });
+  const forEl = $('sgGoalFor');
+  if(forEl) forEl.textContent = sgSelected ? sgSelected + ' 목표 시간' : '목표 시간';
+  const msg = $('sgMsg');
+  if(msg){
+    msg.textContent = sgSelected
+      ? (cur > 0 ? '‘' + sgSelected + '’ 목표는 ' + goalLabel(cur) + '이에요 · 칸을 누르면 바로 바뀌어요'
+        : '‘' + sgSelected + '’은 아직 목표가 없어요 · 오늘 몇 분 채울지 골라보세요')
+      : '';
+  }
+}
+function selectSubjGoalSubject(key){
+  if(!allSubjects().some(x => x.key === key)) return false;
+  sgSelected = key;
+  buildSubjGoalSubjects();
+  buildSubjGoalOptions();
+  return true;
+}
+function openSubjGoalModal(subject){
+  const list = allSubjects();
+  const want = subject || state.subject;
+  sgSelected = list.some(x => x.key === want) ? want : list[0].key;
+  buildSubjGoalSubjects();
+  buildSubjGoalOptions();
+  openModalEl('subjGoalModal');
+  return sgSelected;
+}
+function closeSubjGoalModal(){ closeModalEl('subjGoalModal'); }
 
 /* ── 시험 D-day (v0.15) ──
    - 시험 이름(최대 10자)과 시험 날짜를 정하면 오늘의 집중 패널과 인증 카드에
@@ -2441,6 +2637,8 @@ function addCustomSubject(name){
 function removeCustomSubject(name){
   const list = customSubjects().filter(x => x.key !== name);
   const patch = { customSubjects: list };
+  const goals = subjectGoals();
+  if(goals[name]){ delete goals[name]; patch.subjectGoals = goals; }
   if(state.subject === name){
     state.subject = SUBJECTS[0].key;
     patch.subject = state.subject;
@@ -2483,21 +2681,24 @@ function subjectStats(sessions, key){
 function renderSubjectStats(db, key){
   const box = $('subjStats');
   if(!box) return null;
-  const st = subjectStats((db || DB.load()).sessions, key || state.viewDay || todayKey());
+  const dayKey = key || state.viewDay || todayKey();
+  const st = subjectGoalProgress(db || DB.load(), dayKey);
   box.innerHTML = '';
-  if(!st.total || !st.list.length){
+  if(!st.total && !st.list.length){
     box.hidden = true;
     box.setAttribute('aria-label', '과목별 공부 시간 없음');
     return st;
   }
   box.hidden = false;
   box.setAttribute('aria-label', '과목별 공부 시간: ' +
-    st.list.map(x => x.subject + ' ' + fmtDurKo(x.ms) + ' ' + x.pct + '%').join(', '));
+    st.list.map(x => x.subject + ' ' + (x.ms > 0 ? fmtDurKo(x.ms) : '0분') + ' ' + x.pct + '%' +
+      (x.hasGoal ? ' (목표 ' + goalLabel(x.goalMin) + ' ' + x.goalPct + '%' + (x.achieved ? ' 달성' : '') + ')' : '')).join(', '));
 
   const bar = document.createElement('div');
   bar.className = 'sbar';
   bar.setAttribute('aria-hidden', 'true');
   st.list.forEach((x) => {
+    if(x.ms <= 0 || st.total <= 0) return;
     const seg = document.createElement('i');
     seg.style.width = Math.max(2, (x.ms / st.total) * 100).toFixed(1) + '%';
     seg.style.background = x.color;
@@ -2509,9 +2710,11 @@ function renderSubjectStats(db, key){
   legend.className = 'slegend';
   st.list.forEach((x) => {
     const item = document.createElement('span');
-    item.className = 'sleg';
+    item.className = 'sleg' + (x.hasGoal ? ' hasgoal' : '');
     item.innerHTML = '<i style="background:' + x.color + '"></i>' + escapeHtml(x.subject) +
-      ' <b>' + fmtDurKo(x.ms) + '</b> <em>' + x.pct + '%</em>';
+      ' <b>' + (x.ms > 0 ? fmtDurKo(x.ms) : '0분') + '</b> <em>' + x.pct + '%</em>' +
+      (x.hasGoal ? '<span class="sgoal' + (x.achieved ? ' done' : '') + '">' +
+        (x.achieved ? '목표 ' + goalLabel(x.goalMin) + ' 달성 🎉' : '목표 ' + goalLabel(x.goalMin) + ' · ' + x.goalPct + '%') + '</span>' : '');
     legend.appendChild(item);
   });
   box.appendChild(legend);
@@ -4464,7 +4667,7 @@ function renderAccountUI(){
 
 /* 모달 열기/닫기 (카드 모달과 함께 한 곳에서 관리) */
 function anyModalOpen(){
-  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal', 'statsModal', 'weekModal'].some(function(id){
+  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal', 'statsModal', 'subjGoalModal', 'weekModal'].some(function(id){
     const m = $(id);
     return !!(m && m.classList && m.classList.contains('open'));
   });
@@ -5032,6 +5235,9 @@ function bind(){
   $('statsBtn').addEventListener('click', openStatsModal);
   $('closeStats').addEventListener('click', closeStatsModal);
   $('statsModal').addEventListener('click', (e) => { if(e.target === $('statsModal')) closeStatsModal(); });
+  $('subjGoalBtn').addEventListener('click', () => openSubjGoalModal());
+  $('closeSubjGoal').addEventListener('click', closeSubjGoalModal);
+  $('subjGoalModal').addEventListener('click', (e) => { if(e.target === $('subjGoalModal')) closeSubjGoalModal(); });
   // 주간 리포트 · 주간 카드 (v0.22)
   $('weekBtn').addEventListener('click', () => openWeeklyModal());
   $('closeWeek').addEventListener('click', closeWeeklyModal);
