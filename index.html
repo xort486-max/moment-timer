@@ -370,6 +370,12 @@
   .wkbtn:hover{color:var(--ink);border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.12)}
   body.light .wkbtn{background:rgba(255,255,255,.66);border-color:rgba(40,40,60,.16);color:rgba(43,42,51,.74)}
   body.light .wkbtn:hover{background:#fff;color:#2b2a33}
+  /* ── 이번 주 목표 (v0.24) — 한 주 목표 시간을 정해 진행률·하루 페이스를 보여준다 ── */
+  .wkgline{font-size:10.5px;color:#bcd4ff;font-weight:700;margin:-5px 2px 10px;font-variant-numeric:tabular-nums;line-height:1.4}
+  .wkgline.done{color:#ffcf8f}
+  body.light .wkgline{color:#2f5ea8}
+  body.light .wkgline.done{color:#8a4a1e}
+  .dlg .wgoal{margin-bottom:12px}
   .weekrows{display:flex;flex-direction:column;gap:6px}
   .wrow{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:8px;font-size:11px;color:var(--dim);font-weight:600}
   .wrow .wl{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -752,6 +758,7 @@
           <span id="weekLine">최근 7일 기록이 아직 없어요</span>
           <button class="wkbtn" id="weekBtn" type="button" title="이번 주(일~토) 공부를 요일별·과목별로 모아 보고 9:16 주간 카드로 뽑아요">🗓 주간 리포트</button>
         </div>
+        <div class="wkgline" id="weekGoalLine" hidden>🎯 이번 주 목표</div>
         <div class="heat" id="heatBox" role="group" aria-label="최근 8주 잔디">
           <div class="heathead"><span class="heatttl">🍀 최근 8주 잔디</span><span class="heatsum" id="heatSum"></span></div>
           <div class="heatwd" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
@@ -787,7 +794,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.23 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.24 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -998,6 +1005,15 @@
     <button class="dlgx" id="closeWeek" type="button" aria-label="닫기">✕</button>
     <h2>🗓 주간 리포트</h2>
     <p class="sub" id="weekSub">이번 주 공부를 모아 보여드려요.</p>
+    <div class="goal wgoal" id="weekGoalBox" role="group" aria-label="이번 주 목표">
+      <div class="goalhead">
+        <span class="glabel">🎯 이번 주 목표</span>
+        <b id="weekGoalPct">—</b>
+      </div>
+      <div class="goalbar" aria-hidden="true"><i id="weekGoalFill"></i></div>
+      <div class="goalmsg" id="weekGoalMsg">목표 시간을 고르면 이번 주 달성률을 보여드려요</div>
+      <div class="goalchips" id="weekGoalRow" role="group" aria-label="이번 주 목표 시간 선택"></div>
+    </div>
     <div class="statgrid" id="weekGrid" role="group" aria-label="주간 요약"></div>
     <div class="field">
       <label>요일별 공부 시간</label>
@@ -1080,6 +1096,8 @@ const MODES = {
 };
 const BREAK_MS = 5*60000;   // 뽀모도로 휴식 길이
 const GOAL_PRESETS = [30, 60, 120, 180, 240];   // 오늘 목표 선택지(분) — 0은 '없음'
+const WEEKLY_GOAL_PRESETS = [180, 300, 420, 600, 840, 1260];   // 이번 주 목표 선택지(분) 3·5·7·10·14·21시간 — 0은 '없음'
+const WEEKLY_GOAL_MAX = 5040;                  // 이번 주 목표 상한(분) = 7일 × 12시간
 const MAX_CUSTOM_SUBJECTS = 8;                  // 직접 추가할 수 있는 과목 수
 const CUSTOM_SUBJ_COLORS = ['#ff9d7a','#7fd4ff','#c9a6ff','#ffd36e','#8fe0b4','#ff9cc8','#9fb2ff','#ffc08a'];
 const STORE_KEY = 'moment-timer-v1';
@@ -1304,6 +1322,8 @@ const state = {
   lastFocus: 'focus25',
   // 오늘 목표 시간(분). 0이면 목표 미설정
   goalMin: 0,
+  // 이번 주 목표 시간(분, v0.24). 0이면 목표 미설정
+  weeklyGoalMin: 0,
   // 종료 알림음(기본 켜짐) · 자동 이어가기(기본 꺼짐, opt-in)
   chime: true,
   autoNext: false,
@@ -2120,12 +2140,15 @@ function finishTimer(manual){
   const dbBefore = DB.load();
   const goalBefore = goalInfo(dbBefore, now).achieved;
   const subjBefore = subjectGoalAchieved(dbBefore, rec.subject, now);
+  const weekBefore = weeklyGoalInfo(dbBefore, now).achieved;
   DB.addSession(rec);
   const dbAfter = DB.load();
   const goalAfter = goalInfo(dbAfter, now);
   const goalJustDone = goalAfter.goalMin > 0 && goalAfter.achieved && !goalBefore;
   const subjGoalJustDone = !subjBefore && subjectGoalAchieved(dbAfter, rec.subject, now);
   const subjGoalMin = subjGoalJustDone ? (subjectGoals(dbAfter)[rec.subject] || 0) : 0;
+  const weekAfter = weeklyGoalInfo(dbAfter, now);
+  const weekGoalJustDone = weekAfter.goalMin > 0 && weekAfter.achieved && !weekBefore;
   if(chimeEnabled()) Sound.chime();
   state.acc = 0;
   state.duration = modeDuration();
@@ -2140,8 +2163,10 @@ function finishTimer(manual){
   let note = '';
   if(goalJustDone) note = '🎯 오늘 목표 ' + goalLabel(goalAfter.goalMin) + ' 달성!';
   else if(subjGoalJustDone) note = '🎯 ' + rec.subject + ' 목표 ' + goalLabel(subjGoalMin) + ' 달성!';
+  else if(weekGoalJustDone) note = '🎯 이번 주 목표 ' + goalLabel(weekAfter.goalMin) + ' 달성!';
   else if(pomodoro) note = '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요';
   if(goalJustDone && subjGoalJustDone) note += ' · ' + rec.subject + ' 목표도 달성!';
+  if((goalJustDone || subjGoalJustDone) && weekGoalJustDone) note += ' · 주간 목표도 달성!';
   if((goalJustDone || subjGoalJustDone) && pomodoro) note += ' · ☕ 5분 휴식도 골라봐요';
   if(state.restoredDone) note = '그 사이 타이머가 다 끝나 있어서 카드로 저장했어요';
   openCard(false, note, rec.id);   // 방금 끝난 이 세션 기록으로 카드 생성 (v0.11)
@@ -2150,11 +2175,12 @@ function finishTimer(manual){
   if(pomodoro && !manual && autoNextEnabled() && !state.restoredDone){
     setMode('break');
     startTimer();
-    toast((goalJustDone ? '🎯 오늘 목표 달성! ' : (subjGoalJustDone ? '🎯 ' + rec.subject + ' 목표 달성! ' : '집중 완료! ')) + '☕ 5분 휴식이 자동으로 시작됐어요');
+    toast((goalJustDone ? '🎯 오늘 목표 달성! ' : (subjGoalJustDone ? '🎯 ' + rec.subject + ' 목표 달성! ' : (weekGoalJustDone ? '🎯 이번 주 목표 달성! ' : '집중 완료! '))) + '☕ 5분 휴식이 자동으로 시작됐어요');
     return;
   }
   if(goalJustDone) toast('🎯 오늘 목표 달성! 카드가 나왔어요');
   else if(subjGoalJustDone) toast('🎯 ' + rec.subject + ' 목표 달성! 카드가 나왔어요');
+  else if(weekGoalJustDone) toast('🎯 이번 주 목표 달성! 카드가 나왔어요');
   else toast(manual ? '세션을 기록했어요'
     : (pomodoro ? '집중 완료! 카드가 나왔어요 · 5분 쉬어볼까요?' : '집중 완료! 카드가 나왔어요'));
 }
@@ -3003,6 +3029,100 @@ function weekDiffText(r){
   if(r.diff === 0) return '지난 주와 같아요';
   return '지난 주보다 ' + fmtDurKo(Math.abs(r.diff)) + (r.diff > 0 ? ' 더 했어요' : ' 적어요');
 }
+/* ── 이번 주 목표 (v0.24) ──
+   - 이번 주(일~토)에 얼마나 공부할지 목표 시간을 정해 진행률과 남은 하루 페이스를 보여준다.
+   - settings.weeklyGoalMin(분, 0=없음, 7일×12시간 상한)에 저장 · 클라우드 동기화에도 그대로 실린다.
+   - 오늘 패널의 최근 7일 줄 아래에 한 줄 요약, 주간 리포트 모달의 목표 상자, 주간 카드 pill에 반영된다.
+   - 새로 수집하는 정보 없음 — 이미 저장된 세션의 이번 주 합계를 더하기만 한다. */
+function weeklyGoalMin(db){
+  const s = (db || DB.load()).settings || {};
+  const n = Math.round(Number(s.weeklyGoalMin));
+  if(!isFinite(n) || n <= 0) return 0;
+  return Math.min(WEEKLY_GOAL_MAX, n);
+}
+function weeklyGoalInfo(db, now){
+  const d = now || new Date();
+  const base = db || DB.load();
+  const r = weekReport(base.sessions || [], d);
+  const goalMin = weeklyGoalMin(base);
+  const goalMs = goalMin * 60000;
+  const total = r.total;
+  const pct = goalMs > 0 ? Math.floor((total / goalMs) * 100) : 0;
+  const achieved = goalMs > 0 && total >= goalMs;
+  const remainingMs = goalMs > 0 ? Math.max(0, goalMs - total) : 0;
+  let daysLeft = 0;
+  r.days.forEach(function(c){ if(c.today || c.future) daysLeft++; });
+  const perDayMs = (remainingMs > 0 && daysLeft > 0) ? Math.ceil(remainingMs / daysLeft) : 0;
+  return {
+    goalMin: goalMin, goalMs: goalMs, total: total, pct: pct, achieved: achieved,
+    remainingMs: remainingMs, daysLeft: daysLeft, perDayMs: perDayMs
+  };
+}
+function weeklyGoalSummaryText(g){
+  if(!g || g.goalMin <= 0) return '';
+  return '이번 주 목표 ' + goalLabel(g.goalMin) + (g.achieved ? ' 달성 🎉' : ' · ' + g.pct + '%');
+}
+function weeklyGoalPaceText(g){
+  if(!g || g.goalMin <= 0) return '목표 시간을 고르면 이번 주 달성률을 보여드려요';
+  const totalText = g.total > 0 ? fmtDurKo(g.total) : '0분';
+  const goalText = goalLabel(g.goalMin);
+  if(g.achieved) return totalText + ' / ' + goalText + ' · 달성! 🎉';
+  if(g.daysLeft <= 1) return totalText + ' / ' + goalText + ' · 오늘 ' + fmtDurKo(g.perDayMs) + ' 더 하면 돼요';
+  return totalText + ' / ' + goalText + ' · 남은 ' + g.daysLeft + '일 하루 ' + fmtDurKo(g.perDayMs) + '씩';
+}
+function setWeeklyGoal(min){
+  const n = Math.round(Number(min) || 0);
+  const g = n <= 0 ? 0 : Math.min(WEEKLY_GOAL_MAX, n);
+  state.weeklyGoalMin = g;
+  DB.patchSettings({ weeklyGoalMin: g });
+  renderWeekGoalLine();
+  const wm = $('weekModal');
+  if(wm && wm.classList && wm.classList.contains('open')) renderWeek();
+  if(g > 0){
+    const info = weeklyGoalInfo(null);
+    toast('이번 주 목표를 ' + goalLabel(g) + '으로 정했어요' + (info.achieved ? ' · 이미 달성 🎉' : ''));
+  } else toast('이번 주 목표를 해제했어요');
+  return g;
+}
+function buildWeekGoalChips(){
+  const row = $('weekGoalRow');
+  if(!row) return;
+  row.innerHTML = '';
+  const opts = WEEKLY_GOAL_PRESETS.map(function(m){ return { min: m, label: goalLabel(m) }; });
+  opts.push({ min: 0, label: '없음' });
+  opts.forEach(function(o){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gchip';
+    b.dataset.goal = String(o.min);
+    b.textContent = o.label;
+    b.addEventListener('click', function(){ setWeeklyGoal(o.min); });
+    row.appendChild(b);
+  });
+}
+function renderWeekGoalLine(now){
+  const el = $('weekGoalLine');
+  if(!el) return null;
+  const g = weeklyGoalInfo(null, now);
+  if(g.goalMin <= 0){
+    el.hidden = true;
+    el.textContent = '';
+    if(el.classList) el.classList.remove('done');
+    el.setAttribute('aria-label', '이번 주 목표 미설정');
+    return g;
+  }
+  el.hidden = false;
+  const totalText = g.total > 0 ? fmtDurKo(g.total) : '0분';
+  el.textContent = '🎯 이번 주 목표 ' + goalLabel(g.goalMin) + (g.achieved
+    ? ' 달성 🎉 · ' + totalText
+    : ' · ' + g.pct + '% · ' + totalText);
+  if(el.classList){
+    if(g.achieved) el.classList.add('done'); else el.classList.remove('done');
+  }
+  el.setAttribute('aria-label', '이번 주 목표 ' + goalLabel(g.goalMin) + ' · 이번 주 ' + totalText + ' ' +
+    (g.achieved ? '달성' : g.pct + '% · 남은 ' + g.daysLeft + '일 하루 ' + fmtDurKo(g.perDayMs) + '씩'));
+  return g;
+}
 function renderWeek(now){
   const db = DB.load();
   const r = weekReport(db.sessions, now);
@@ -3011,6 +3131,34 @@ function renderWeek(now){
     sub.textContent = weekRangeText(r) + (r.total > 0
       ? ' · 가장 많이 한 날 ' + WEEKDAYS[r.best.wd] + '요일 (' + fmtDurKo(r.best.ms) + ')'
       : ' · 이번 주 기록이 아직 없어요');
+  }
+  // 이번 주 목표 상자 (v0.24)
+  const wg = weeklyGoalInfo(db, now);
+  const wgBox = $('weekGoalBox');
+  if(wgBox){
+    if(wgBox.classList){ wgBox.classList.remove('on'); wgBox.classList.remove('done'); }
+    if(wg.goalMin <= 0){
+      if($('weekGoalPct')) $('weekGoalPct').textContent = '—';
+      if($('weekGoalFill')) $('weekGoalFill').style.width = '0%';
+      if($('weekGoalMsg')) $('weekGoalMsg').textContent = '목표 시간을 고르면 이번 주 달성률을 보여드려요';
+      wgBox.setAttribute('aria-label', '이번 주 목표 미설정');
+    }else{
+      if(wgBox.classList){ wgBox.classList.add('on'); if(wg.achieved) wgBox.classList.add('done'); }
+      if($('weekGoalPct')) $('weekGoalPct').textContent = wg.achieved ? '달성 🎉' : wg.pct + '%';
+      if($('weekGoalFill')) $('weekGoalFill').style.width = Math.min(100, wg.pct) + '%';
+      if($('weekGoalMsg')) $('weekGoalMsg').textContent = weeklyGoalPaceText(wg);
+      const wgTotal = wg.total > 0 ? fmtDurKo(wg.total) : '0분';
+      wgBox.setAttribute('aria-label', '이번 주 목표 ' + goalLabel(wg.goalMin) + ' · 이번 주 ' + wgTotal +
+        ' · ' + wg.pct + '%' + (wg.achieved ? ' 달성' : ' · 남은 ' + wg.daysLeft + '일 하루 ' + fmtDurKo(wg.perDayMs) + '씩'));
+    }
+  }
+  buildWeekGoalChips();
+  const wgRow = $('weekGoalRow');
+  if(wgRow && wgRow.children){
+    for(let i = 0; i < wgRow.children.length; i++){
+      const c = wgRow.children[i];
+      c.setAttribute('aria-pressed', String(Number(c.dataset.goal) === wg.goalMin));
+    }
   }
   const grid = $('weekGrid');
   if(grid){
@@ -3098,13 +3246,16 @@ function weekCardData(now){
   const d = now || new Date();
   const r = weekReport(db.sessions, d);
   const exam = examInfo((db.settings || {}).exam, d);
+  const wg = weeklyGoalInfo(db, d);
   return {
     theme: state.theme,
     report: r,
     rangeText: weekRangeText(r),
     diffText: weekDiffText(r),
     streak: r.streak,
-    examText: exam ? exam.line : ''
+    examText: exam ? exam.line : '',
+    goal: wg,
+    goalText: wg.goalMin > 0 ? ('🎯 ' + (wg.achieved ? '주간 목표 달성' : '주간 목표 ' + wg.pct + '%')) : ''
   };
 }
 function drawWeekCard(c, d){
@@ -3131,6 +3282,7 @@ function drawWeekCard(c, d){
   const pills = [];
   if(d.streak > 0) pills.push({ text: '🔥 ' + d.streak + '일 연속', kind: 'streak' });
   if(d.examText) pills.push({ text: '📅 ' + d.examText, kind: 'exam' });
+  if(d.goalText) pills.push({ text: d.goalText, kind: 'goal' });
   if(pills.length){
     const GAP = 16;
     let pSize = 28;
@@ -3153,13 +3305,17 @@ function drawWeekCard(c, d){
       roundRect(c, px, py, p.w, ph, ph/2); c.fill();
       c.strokeStyle = p.kind === 'exam'
         ? (T.dark ? 'rgba(143,184,255,0.40)' : 'rgba(60,110,190,0.34)')
-        : (T.dark ? 'rgba(255,178,110,0.36)' : 'rgba(194,118,74,0.34)');
+        : (p.kind === 'goal'
+          ? (T.dark ? 'rgba(138,224,192,0.38)' : 'rgba(40,140,100,0.34)')
+          : (T.dark ? 'rgba(255,178,110,0.36)' : 'rgba(194,118,74,0.34)'));
       c.lineWidth = 1.5;
       roundRect(c, px, py, p.w, ph, ph/2); c.stroke();
       setFont(c, pSize, 700, 1);
       c.fillStyle = p.kind === 'exam'
         ? (T.dark ? 'rgba(196,220,255,0.96)' : 'rgba(38,84,158,0.96)')
-        : (T.dark ? 'rgba(255,214,170,0.95)' : 'rgba(150,74,32,0.95)');
+        : (p.kind === 'goal'
+          ? (T.dark ? 'rgba(170,240,215,0.96)' : 'rgba(22,110,78,0.96)')
+          : (T.dark ? 'rgba(255,214,170,0.95)' : 'rgba(150,74,32,0.95)'));
       c.fillText(p.text, px + p.w/2, py + ph/2 + pSize*0.34);
       px += p.w + GAP;
     }
@@ -3603,6 +3759,7 @@ function submitAddSession(){
   }
   const memo = String(($('addMemo') && $('addMemo').value) || '').trim().slice(0, 40);
   const now = new Date();
+  const wkBefore = weeklyGoalInfo(null, now).achieved;
   const isToday = date === today;
   const atDate = isToday ? now : new Date(date + 'T12:00:00');
   const rec = {
@@ -3618,12 +3775,13 @@ function submitAddSession(){
     ms: minutes * 60000
   };
   DB.addSession(rec);
+  const wkJust = weeklyGoalInfo(null, now).achieved && !wkBefore;
   addState = null;
   closeModalEl('addModal');
   state.viewDay = date;
   state.followToday = isToday;
   renderToday();
-  toast('기록을 추가했어요');
+  toast(wkJust ? '기록을 추가했어요 · 🎯 이번 주 목표 달성!' : '기록을 추가했어요');
   return { ok:true, id: rec.id, rec: rec };
 }
 
@@ -3663,6 +3821,7 @@ function renderToday(){
   renderExam();
   renderDayStrip(db);
   renderWeekLine(db);
+  renderWeekGoalLine();
   renderHeat(db);
   renderGoal();
   renderSubjectStats(db, key);
@@ -5131,7 +5290,7 @@ function deleteAllRecords(){
     try{
       DB.save({ sessions: [], settings: {}, updatedAt: Date.now() });
       state.theme = 'rain'; state.subject = SUBJECTS[0].key; state.mode = 'focus25'; state.lastFocus = 'focus25';
-      state.customMin = 45; state.volume = 0.55; state.goalMin = 0; state.chime = true; state.autoNext = false;
+      state.customMin = 45; state.volume = 0.55; state.goalMin = 0; state.weeklyGoalMin = 0; state.chime = true; state.autoNext = false;
       state.sound = null; state.memo = ''; state.viewDay = todayKey(); state.followToday = true;
       applySyncedState();
     }finally{ Cloud.applying = prev; }
@@ -5159,6 +5318,7 @@ function restore(){
   if(typeof s.customMin === 'number') state.customMin = s.customMin;
   if(typeof s.volume === 'number') state.volume = Math.min(1, Math.max(0, s.volume));
   if(typeof s.goalMin === 'number' && isFinite(s.goalMin)) state.goalMin = Math.max(0, Math.min(720, Math.round(s.goalMin)));
+  if(typeof s.weeklyGoalMin === 'number' && isFinite(s.weeklyGoalMin)) state.weeklyGoalMin = Math.max(0, Math.min(WEEKLY_GOAL_MAX, Math.round(s.weeklyGoalMin)));
   state.chime = s.chime !== false;        // 기본 켜짐
   state.autoNext = s.autoNext === true;   // 기본 꺼짐(opt-in)
   state.sound = null; // 자동재생 금지 → 매번 사용자가 켬
