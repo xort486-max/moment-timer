@@ -37,6 +37,14 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"모멘트타이머","alternateName":"Moment Timer","url":"https://xort486-max.github.io/moment-timer/","description":"설치·회원가입 없이 3초에 시작하는 무료 감성 공부 타이머 · 뽀모도로. 공부가 끝나면 9:16 인증 카드(PNG)가 자동으로 나옵니다.","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires JavaScript","inLanguage":"ko","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://xort486-max.github.io/moment-timer/og-image.png","screenshot":"https://xort486-max.github.io/moment-timer/screenshots/main-dark.png","featureList":["25분·50분 뽀모도로, 자유 스톱워치, 커스텀 타이머, 5분 휴식","비 오는 창가·심야 네온·모닥불·새벽 미니멀 4종 테마와 Web Audio 합성 사운드","공부가 끝나면 9:16 인증 카드(PNG) 자동 생성","오늘 목표·과목별 목표·주간 목표와 연속 집중 일수, 최근 8주 잔디","로그인 없이 브라우저에만 저장되고, 원하면 기기 간 동기화"],"author":{"@type":"Person","name":"xort486-max","url":"https://github.com/xort486-max"},"license":"https://opensource.org/license/mit","sameAs":["https://github.com/xort486-max/moment-timer"]}
 </script>
+<!-- 서비스워커 등록 (v0.26): 같은 출처의 정적 자산을 캐시해 오프라인에서도 다시 열 수 있게 한다. 지원하지 않는 환경이면 조용히 넘어간다 -->
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
+  });
+}
+</script>
 <style>
   :root{
     --ink:#f3f0f8;
@@ -799,7 +807,7 @@
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.24 — 로그인 없이도 기기에 저장되고, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.26 — 오프라인에서도 열리고, 로그인 없이도 기기에 저장되며, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
