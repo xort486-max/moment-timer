@@ -1,14 +1,16 @@
-/* 모멘트타이머 서비스워커 (v0.26) — 가벼운 오프라인 캐시
+/* 모멘트타이머 서비스워커 (v0.27) — 가벼운 오프라인 캐시
  *
  * 전략
  * - 페이지 이동(HTML): 네트워크 우선. 온라인이면 항상 최신 index.html을 받고,
  *   받은 응답을 캐시에 복사해 둔다. 오프라인이면 마지막으로 받은 index.html로 연다.
  * - 같은 출처의 정적 자산(매니페스트·아이콘·미리보기 이미지): 캐시 먼저 → 없으면 네트워크에서
  *   받아 캐시. 두 번째 방문부터는 오프라인에서도 앱이 그대로 열린다.
+ * - 새 버전 알림(v0.27): 새 워커는 스스로 건너뛰지 않고 대기한다. 페이지의
+ *   '새 버전 · 새로고침' 알약이 SKIP_WAITING 메시지를 보내면 그때 활성화한다.
  * - 그 밖의 요청은 가로채지 않는다: 다른 출처(방문자 수 API · Supabase JS CDN · Supabase API)와
  *   GET 이 아닌 요청은 브라우저가 평소처럼 처리한다. ?preview=1 같은 쿼리도 그대로 전달한다.
  */
-const VERSION = 'v0.26';
+const VERSION = 'v0.27';
 const CACHE_NAME = 'moment-timer-' + VERSION;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const STATIC_PATHS = [
@@ -25,8 +27,15 @@ self.addEventListener('install', (event) => {
     const urls = [INDEX_URL].concat(STATIC_PATHS.map((p) => new URL(p, self.registration.scope).href));
     // 한 파일이 실패해도 설치 자체는 계속 진행한다(부분 캐시라도 오프라인에 도움이 됨).
     await Promise.all(urls.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => {})));
-    await self.skipWaiting();
+    // v0.27: 여기서 바로 건너뛰지(skipWaiting) 않고 대기한다.
+    // 페이지가 '새 버전 · 새로고침' 알약으로 SKIP_WAITING을 보내면 그때 활성화한다.
   })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {

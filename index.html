@@ -37,11 +37,42 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"모멘트타이머","alternateName":"Moment Timer","url":"https://xort486-max.github.io/moment-timer/","description":"설치·회원가입 없이 3초에 시작하는 무료 감성 공부 타이머 · 뽀모도로. 공부가 끝나면 9:16 인증 카드(PNG)가 자동으로 나옵니다.","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires JavaScript","inLanguage":"ko","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://xort486-max.github.io/moment-timer/og-image.png","screenshot":"https://xort486-max.github.io/moment-timer/screenshots/main-dark.png","featureList":["25분·50분 뽀모도로, 자유 스톱워치, 커스텀 타이머, 5분 휴식","비 오는 창가·심야 네온·모닥불·새벽 미니멀 4종 테마와 Web Audio 합성 사운드","공부가 끝나면 9:16 인증 카드(PNG) 자동 생성","오늘 목표·과목별 목표·주간 목표와 연속 집중 일수, 최근 8주 잔디","로그인 없이 브라우저에만 저장되고, 원하면 기기 간 동기화"],"author":{"@type":"Person","name":"xort486-max","url":"https://github.com/xort486-max"},"license":"https://opensource.org/license/mit","sameAs":["https://github.com/xort486-max/moment-timer"]}
 </script>
-<!-- 서비스워커 등록 (v0.26): 같은 출처의 정적 자산을 캐시해 오프라인에서도 다시 열 수 있게 한다. 지원하지 않는 환경이면 조용히 넘어간다 -->
+<!-- 서비스워커 등록 (v0.26) + 새 버전 알약 (v0.27): 같은 출처의 정적 자산을 캐시해 오프라인에서도 다시 열 수 있게 한다.
+     새 서비스워커가 대기(installed) 상태가 되면 오른쪽 아래 '새 버전 · 새로고침' 칩을 띄우고,
+     누르면 SKIP_WAITING 메시지로 새 워커를 깨운 뒤 새로고침한다. 지원하지 않는 환경이면 조용히 넘어간다 -->
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  var __mtHadController = !!navigator.serviceWorker.controller;
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
+    var pill = document.getElementById('updatePill');
+    function showUpdatePill(worker) {
+      window.__mtWaitingSW = worker;
+      if (pill) pill.hidden = false;
+    }
+    if (pill) pill.addEventListener('click', function () {
+      var w = window.__mtWaitingSW;
+      if (w && w.postMessage) { window.__mtReloading = true; w.postMessage({ type: 'SKIP_WAITING' }); }
+      else location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      function watch(worker) {
+        if (!worker) return;
+        if (worker.state === 'installed') {
+          if (navigator.serviceWorker.controller) showUpdatePill(worker);
+          return;
+        }
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdatePill(worker);
+        });
+      }
+      if (reg.waiting && __mtHadController) showUpdatePill(reg.waiting);
+      if (reg.installing) watch(reg.installing);
+      reg.addEventListener('updatefound', function () { watch(reg.installing); });
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!__mtHadController && window.__mtReloading !== true) return;   // 첫 방문의 clients.claim()은 새로고침하지 않는다
+      location.reload();
+    });
   });
 }
 </script>
@@ -451,6 +482,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   .toastact:active{transform:scale(.97)}
   .toastact:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
 
+  /* 새 버전 알약 (v0.27): 새 서비스워커가 대기할 때 오른쪽 아래에 뜬다 */
+  .updatepill{position:fixed;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:58;
+    display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 15px;border-radius:99px;
+    border:1px solid rgba(143,184,255,.55);background:rgba(18,20,34,.94);color:#eaf1ff;
+    font-family:inherit;font-size:12.5px;font-weight:750;letter-spacing:-.01em;cursor:pointer;
+    box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 1px rgba(143,184,255,.18) inset;white-space:nowrap}
+  .updatepill:active{transform:scale(.97)}
+  .updatepill:focus-visible{outline:2px solid rgba(143,184,255,.8);outline-offset:2px}
+  body.light .updatepill{color:#fff8f2;background:rgba(43,42,51,.94);border-color:rgba(143,184,255,.6)}
+
   footer{margin-top:16px;text-align:center;font-size:10.5px;color:rgba(243,240,248,.32);line-height:1.7}
   footer b{color:rgba(243,240,248,.55);font-weight:650}
   footer a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(243,240,248,.28)}
@@ -697,6 +738,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         <div class="opts opt" id="optRow" role="group" aria-label="타이머 옵션">
           <button class="chip" id="optChime" type="button" aria-pressed="true" title="집중이 끝날 때 부드러운 차임 소리가 울려요">🔔 종료 알림음</button>
           <button class="chip" id="optAutoNext" type="button" aria-pressed="false" title="집중이 끝나면 ☕ 5분 휴식, 휴식이 끝나면 다음 집중을 자동으로 시작해요">🔄 자동 이어가기</button>
+          <button class="chip" id="optLongBreak" type="button" aria-pressed="false" title="자동 이어가기를 켰을 때 4회째 집중이 끝나면 ☕ 15분 긴 휴식으로 쉬어요">☕ 4회마다 긴 휴식</button>
         </div>
 
         <div class="rowlabel opt">과목</div>
@@ -807,7 +849,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.26 — 오프라인에서도 열리고, 로그인 없이도 기기에 저장되며, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.27 — 오프라인에서도 열리고, 새 버전이 오면 알약으로 새로고침하며, 로그인하면 클라우드에 동기화됩니다<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -1062,6 +1104,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   <div class="toast" id="toast"></div>
   <button class="toastact" id="toastAct" type="button" hidden>되돌리기</button>
 </div>
+<button class="updatepill" id="updatePill" type="button" hidden aria-label="새 버전으로 새로고침">✨ 새 버전 · 새로고침</button>
 
 <!-- Supabase JS v2 (로그인·클라우드 동기화용) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
@@ -1108,6 +1151,8 @@ const MODES = {
   break:{ label:'☕ 5분 휴식', short:'휴식', ms:5*60000, rest:true }
 };
 const BREAK_MS = 5*60000;   // 뽀모도로 휴식 길이
+const LONG_BREAK_MS = 15*60000;   // 자동 이어가기 4회마다 긴 휴식 (v0.27)
+const LONG_BREAK_EVERY = 4;       // 몇 번째 집중 뒤에 긴 휴식으로 쉬는지
 const GOAL_PRESETS = [30, 60, 120, 180, 240];   // 오늘 목표 선택지(분) — 0은 '없음'
 const WEEKLY_GOAL_PRESETS = [180, 300, 420, 600, 840, 1260];   // 이번 주 목표 선택지(분) 3·5·7·10·14·21시간 — 0은 '없음'
 const WEEKLY_GOAL_MAX = 5040;                  // 이번 주 목표 상한(분) = 7일 × 12시간
@@ -1340,6 +1385,10 @@ const state = {
   // 종료 알림음(기본 켜짐) · 자동 이어가기(기본 꺼짐, opt-in)
   chime: true,
   autoNext: false,
+  // 자동 이어가기 4회마다 긴 휴식 (v0.27 · 기본 꺼짐) · 자동 이어가기로 이어 온 집중 횟수
+  longBreak: false,
+  longBreakActive: false,
+  autoRound: 0,
   // 저장해 둔 타이머가 시간을 넘겨 끝난 채로 복원됐을 때 (v0.10)
   restoredDone: false
 };
@@ -1349,7 +1398,7 @@ function modeDuration(){
     const m = Math.min(180, Math.max(1, parseInt(state.customMin, 10) || 45));
     return m * 60000;
   }
-  if(state.mode === 'break') return BREAK_MS;
+  if(state.mode === 'break') return state.longBreakActive ? LONG_BREAK_MS : BREAK_MS;
   return MODES[state.mode].ms;
 }
 function elapsedNow(){
@@ -1794,6 +1843,9 @@ function updateTitle(shown, running, paused){
   }catch(e){ /* 제목을 못 바꿔도 화면은 그대로 */ }
 }
 
+/* 휴식 라벨 — 긴 휴식(15분)이면 그것을 보여준다 (v0.27) */
+function breakLabel(){ return state.longBreakActive ? '☕ 15분 긴 휴식' : MODES.break.label; }
+
 function renderClock(){
   const running = state.running;
   let shown = '';
@@ -1819,14 +1871,14 @@ function renderClock(){
     if(state.mode === 'stopwatch'){
       $('clockSub').textContent = '기록 중 · 종료를 누르면 카드로 저장돼요';
     }else if(state.mode === 'break'){
-      $('clockSub').textContent = '☕ 5분 휴식 중 · 끝나면 다시 집중으로 돌아와요';
+      $('clockSub').textContent = '☕ ' + (state.longBreakActive ? '15분 긴 휴식' : '5분 휴식') + ' 중 · 끝나면 다시 집중으로 돌아와요';
     }else{
       $('clockSub').textContent = MODES[state.mode].label + subj + (state.paused ? ' · 일시정지' : '');
     }
   }else if(state.paused){
     $('clockSub').textContent = (state.mode === 'break' ? '휴식 멈춤' : '일시정지됨') + ' — 이어서 하려면 시작';
   }else{
-    const label = state.mode === 'break' ? MODES.break.label
+    const label = state.mode === 'break' ? breakLabel()
                 : (state.mode === 'stopwatch' ? '자유 기록' : MODES[state.mode].label);
     $('clockSub').textContent = label + (state.mode === 'break' ? '' : subj) + ' · 시작을 눌러주세요';
   }
@@ -1851,6 +1903,7 @@ function startTimer(){
     state.acc = elapsedNow();
     state.running = false;
     state.paused = true;
+    state.autoRound = 0;   // 수동으로 멈추면 자동 이어가기 횟수 초기화 (v0.27)
     $('startBtn').textContent = '이어서';
     saveActiveTimer();
     renderClock();
@@ -1876,6 +1929,8 @@ function resetTimer(silent){
   state.running = false;
   state.paused = false;
   state.acc = 0;
+  state.longBreakActive = false;
+  state.autoRound = 0;
   state.duration = modeDuration();
   state.finishing = false;
   clearActiveTimer();
@@ -2103,17 +2158,20 @@ function endBreak(manual){
   state.running = false;
   state.acc = 0;
   state.finishing = false;
+  const wasLong = state.longBreakActive === true;
   if(chimeEnabled()) Sound.chime();
   const back = state.lastFocus || 'focus25';
+  state.longBreakActive = false;
   setMode(back);
   $('startBtn').textContent = '시작';
   renderClock();
   // 자동 이어가기(opt-in): 휴식이 자연 종료되면 다음 집중을 자동으로 시작
   if(!manual && autoNextEnabled()){
     startTimer();
-    toast('휴식 끝! ' + MODES[back].label + ' 자동으로 시작했어요');
+    toast((wasLong ? '긴 휴식 끝! ' : '휴식 끝! ') + MODES[back].label + ' 자동으로 시작했어요');
     return;
   }
+  if(manual) state.autoRound = 0;
   toast(manual ? '휴식을 마쳤어요 · 이어서 집중해볼까요' : '휴식 끝! 이어서 집중해볼까요');
 }
 
@@ -2186,11 +2244,15 @@ function finishTimer(manual){
   // 자동 이어가기(opt-in): 집중이 자연 종료되면 5분 휴식을 자동으로 시작(카드 모달 뒤에서 진행)
   // 창을 다시 열었을 때 뒤늦게 끝난 걸 확인한 경우에는 자동으로 이어 시작하지 않는다
   if(pomodoro && !manual && autoNextEnabled() && !state.restoredDone){
+    state.autoRound = (state.autoRound || 0) + 1;
+    const longNow = longBreakEnabled() && (state.autoRound % LONG_BREAK_EVERY === 0);
     setMode('break');
+    state.longBreakActive = longNow;
     startTimer();
-    toast((goalJustDone ? '🎯 오늘 목표 달성! ' : (subjGoalJustDone ? '🎯 ' + rec.subject + ' 목표 달성! ' : (weekGoalJustDone ? '🎯 이번 주 목표 달성! ' : '집중 완료! '))) + '☕ 5분 휴식이 자동으로 시작됐어요');
+    toast((goalJustDone ? '🎯 오늘 목표 달성! ' : (subjGoalJustDone ? '🎯 ' + rec.subject + ' 목표 달성! ' : (weekGoalJustDone ? '🎯 이번 주 목표 달성! ' : '집중 완료! '))) + (longNow ? '☕ 15분 긴 휴식이 자동으로 시작됐어요' : '☕ 5분 휴식이 자동으로 시작됐어요'));
     return;
   }
+  state.autoRound = 0;   // 자동으로 이어가지 않으면 횟수 초기화 (v0.27)
   if(goalJustDone) toast('🎯 오늘 목표 달성! 카드가 나왔어요');
   else if(subjGoalJustDone) toast('🎯 ' + rec.subject + ' 목표 달성! 카드가 나왔어요');
   else if(weekGoalJustDone) toast('🎯 이번 주 목표 달성! 카드가 나왔어요');
@@ -4533,10 +4595,12 @@ function buildSubjectButtons(){
      기본값이 꺼져 있어 사용자가 켤 때만 작동한다(휴식을 강요하지 않는다). */
 function chimeEnabled(){ return state.chime !== false; }
 function autoNextEnabled(){ return state.autoNext === true; }
+function longBreakEnabled(){ return state.longBreak === true; }
 function updateOptUI(){
-  const c = $('optChime'), a = $('optAutoNext');
+  const c = $('optChime'), a = $('optAutoNext'), lb = $('optLongBreak');
   if(c) c.setAttribute('aria-pressed', String(chimeEnabled()));
   if(a) a.setAttribute('aria-pressed', String(autoNextEnabled()));
+  if(lb) lb.setAttribute('aria-pressed', String(longBreakEnabled()));
 }
 function toggleChime(){
   state.chime = !chimeEnabled();
@@ -4549,9 +4613,19 @@ function toggleChime(){
 function toggleAutoNext(){
   state.autoNext = !autoNextEnabled();
   DB.patchSettings({ autoNext: state.autoNext });
+  if(!state.autoNext){ state.autoRound = 0; state.longBreakActive = false; }
   updateOptUI();
   toast(state.autoNext ? '자동 이어가기 켬 · 집중이 끝나면 5분 휴식이 자동으로 시작돼요' : '자동 이어가기를 껐어요');
   return state.autoNext;
+}
+/* ☕ 4회마다 긴 휴식 (v0.27 · 기본 꺼짐): 자동 이어가기로 4번째 집중이 끝나면 5분 대신 15분 쉬어요. */
+function toggleLongBreak(){
+  state.longBreak = !longBreakEnabled();
+  DB.patchSettings({ longBreak: state.longBreak });
+  if(!state.longBreak){ state.autoRound = 0; }
+  updateOptUI();
+  toast(state.longBreak ? '긴 휴식 켬 · 자동 이어가기에서 4번째 집중 뒤 15분 쉬어요' : '긴 휴식을 껐어요');
+  return state.longBreak;
 }
 
 function setMode(mode){
@@ -4560,6 +4634,7 @@ function setMode(mode){
     return;
   }
   state.mode = mode;
+  if(mode === 'break') state.longBreakActive = false;   // 수동으로 고른 휴식은 5분 (v0.27)
   if(mode !== 'break') state.lastFocus = mode;   // 휴식 뒤 돌아갈 모드 기억
   state.acc = 0;
   state.paused = false;
@@ -5304,6 +5379,7 @@ function deleteAllRecords(){
       DB.save({ sessions: [], settings: {}, updatedAt: Date.now() });
       state.theme = 'rain'; state.subject = SUBJECTS[0].key; state.mode = 'focus25'; state.lastFocus = 'focus25';
       state.customMin = 45; state.volume = 0.55; state.goalMin = 0; state.weeklyGoalMin = 0; state.chime = true; state.autoNext = false;
+      state.longBreak = false; state.longBreakActive = false; state.autoRound = 0;
       state.sound = null; state.memo = ''; state.viewDay = todayKey(); state.followToday = true;
       applySyncedState();
     }finally{ Cloud.applying = prev; }
@@ -5334,6 +5410,8 @@ function restore(){
   if(typeof s.weeklyGoalMin === 'number' && isFinite(s.weeklyGoalMin)) state.weeklyGoalMin = Math.max(0, Math.min(WEEKLY_GOAL_MAX, Math.round(s.weeklyGoalMin)));
   state.chime = s.chime !== false;        // 기본 켜짐
   state.autoNext = s.autoNext === true;   // 기본 꺼짐(opt-in)
+  state.longBreak = s.longBreak === true; // 기본 꺼짐(opt-in) — 4회마다 긴 휴식 (v0.27)
+  state.longBreakActive = false; state.autoRound = 0;
   state.sound = null; // 자동재생 금지 → 매번 사용자가 켬
 }
 
@@ -5363,6 +5441,7 @@ function bind(){
   $('focusToggle').addEventListener('click', () => toggleFocusMode());
   $('optChime').addEventListener('click', () => toggleChime());
   $('optAutoNext').addEventListener('click', () => toggleAutoNext());
+  $('optLongBreak').addEventListener('click', () => toggleLongBreak());
   $('endBreakBtn').addEventListener('click', () => { closeCard(); endBreak(true); });
   // 시험 D-day (v0.15)
   $('examText').addEventListener('click', openExamForm);
