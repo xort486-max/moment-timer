@@ -758,6 +758,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         </div>
         <button class="btn ghost wide opt" id="cardBtn">📸 인증 카드 뽑기</button>
         <button class="btn ghost wide" id="endBreakBtn" hidden>☕ 휴식 끝내고 집중으로</button>
+        <button class="btn ghost wide" id="earlyBtn" type="button" hidden title="지금까지 집중한 시간을 그대로 기록하고 마쳐요">⏹ 여기까지 저장하고 쉬기</button>
         <div class="kbdhint" aria-hidden="true"><kbd>Space</kbd> 시작 / 일시정지 <span class="sep">·</span> <kbd>R</kbd> 초기화 <span class="sep">·</span> <kbd>F</kbd> 집중 모드 <span class="sep">·</span> <kbd>Esc</kbd> 카드 닫기</div>
         <p class="hint opt">탭을 닫으면 타이머가 멈춰요. 화면을 켜 두고 집중하세요.<br>
           아이폰 사파리는 <b>공유 → ‘홈 화면에 추가’</b>를 누르면 앱처럼 열려요.<br>
@@ -849,7 +850,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.27 — 오프라인에서도 열리고, 새 버전이 오면 알약으로 새로고침하며, 로그인하면 클라우드에 동기화됩니다<br>
+    프로토타입 v0.28 — 집중을 일찍 마쳐도 지금까지 한 시간을 저장하고, 시간대별로 집중 잘 되는 때를 보여드려요<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -1050,6 +1051,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       <label>최근 4주 주별 합계</label>
       <div class="statweeks" id="statsWeeks" role="group" aria-label="최근 4주 주별 합계"></div>
     </div>
+    <div class="field">
+      <label>시간대별 집중</label>
+      <div class="sbar" id="statsTodBar" role="img" aria-label="시간대별 집중"></div>
+      <div class="slegend" id="statsTodLegend"></div>
+      <div class="statempty" id="statsTodNote"></div>
+    </div>
     <p class="note">기록은 이 브라우저에만 저장돼요 · 로그인하면 클라우드에도 동기화돼요</p>
   </div>
 </div>
@@ -1153,6 +1160,7 @@ const MODES = {
 const BREAK_MS = 5*60000;   // 뽀모도로 휴식 길이
 const LONG_BREAK_MS = 15*60000;   // 자동 이어가기 4회마다 긴 휴식 (v0.27)
 const LONG_BREAK_EVERY = 4;       // 몇 번째 집중 뒤에 긴 휴식으로 쉬는지
+const EARLY_MIN_MS = 60000;       // 「여기까지 저장하고 쉬기」 최소 집중 시간 1분 (v0.28)
 const GOAL_PRESETS = [30, 60, 120, 180, 240];   // 오늘 목표 선택지(분) — 0은 '없음'
 const WEEKLY_GOAL_PRESETS = [180, 300, 420, 600, 840, 1260];   // 이번 주 목표 선택지(분) 3·5·7·10·14·21시간 — 0은 '없음'
 const WEEKLY_GOAL_MAX = 5040;                  // 이번 주 목표 상한(분) = 7일 × 12시간
@@ -1846,6 +1854,36 @@ function updateTitle(shown, running, paused){
 /* 휴식 라벨 — 긴 휴식(15분)이면 그것을 보여준다 (v0.27) */
 function breakLabel(){ return state.longBreakActive ? '☕ 15분 긴 휴식' : MODES.break.label; }
 
+/* ⏹ 여기까지 저장하고 쉬기 (v0.28) — 집중을 일찍 마치고 지금까지 실제로 집중한 시간을 그대로 기록
+   - 25·50·커스텀 집중이 진행·일시정지 중일 때만 보인다.
+   - 1분 미만이면 기록하지 않고 버튼을 비활성으로 두며 이유를 알려 준다.
+   - 기록 없이 버리려면 지금처럼 초기화(R 두 번). 저장 뒤에는 완료 때와 같은 인증 카드를 보여 주고
+     휴식을 강요하지 않는다(자동 시작 없음). 새로 수집하는 정보 없음. */
+function isTimedFocus(mode){
+  return mode === 'focus25' || mode === 'focus50' || mode === 'custom';
+}
+function updateEarlyBtn(){
+  const b = $('earlyBtn');
+  if(!b) return;
+  const show = isTimedFocus(state.mode) && (state.running || state.paused);
+  b.hidden = !show;
+  if(!show) return;
+  const enough = elapsedNow() >= EARLY_MIN_MS;
+  b.disabled = !enough;
+  b.setAttribute('aria-disabled', String(!enough));
+  const label = enough ? '⏹ 여기까지 저장하고 쉬기' : '⏹ 여기까지 저장하고 쉬기 (1분 이상)';
+  if(b.textContent !== label) b.textContent = label;
+  b.setAttribute('title', enough ? '지금까지 집중한 시간을 그대로 기록하고 마쳐요' : '1분 이상 집중하면 저장할 수 있어요');
+}
+function finishFocusEarly(){
+  if(state.finishing) return false;
+  if(!isTimedFocus(state.mode) || (!state.running && !state.paused)) return false;
+  const elapsed = elapsedNow();
+  if(elapsed < EARLY_MIN_MS){ toast('1분 이상 집중하면 저장할 수 있어요'); return false; }
+  finishTimer(true, elapsed);
+  return true;
+}
+
 function renderClock(){
   const running = state.running;
   let shown = '';
@@ -1882,6 +1920,7 @@ function renderClock(){
                 : (state.mode === 'stopwatch' ? '자유 기록' : MODES[state.mode].label);
     $('clockSub').textContent = label + (state.mode === 'break' ? '' : subj) + ' · 시작을 눌러주세요';
   }
+  updateEarlyBtn();
   updateTitle(shown, running, state.paused);
 }
 
@@ -2175,13 +2214,15 @@ function endBreak(manual){
   toast(manual ? '휴식을 마쳤어요 · 이어서 집중해볼까요' : '휴식 끝! 이어서 집중해볼까요');
 }
 
-function finishTimer(manual){
+function finishTimer(manual, earlyMs){
   if(state.finishing) return;
   resetArmedAt = 0;
   if(state.mode === 'break'){ endBreak(manual); return; }
   const elapsed = elapsedNow();
+  const isEarly = typeof earlyMs === 'number' && isFinite(earlyMs) && earlyMs > 0;   // ⏹ 여기까지 저장 (v0.28)
   state.finishing = true;
   state.running = false;
+  state.paused = false;   // 일시정지 중에 일찍 마쳐도 멈춤 상태가 남지 않게 (v0.28)
   clearActiveTimer();
 
   if(state.mode === 'stopwatch'){
@@ -2194,7 +2235,7 @@ function finishTimer(manual){
       return;
     }
   }
-  const ms = state.mode === 'stopwatch' ? elapsed : state.duration;
+  const ms = state.mode === 'stopwatch' ? elapsed : (isEarly ? Math.min(state.duration, Math.round(earlyMs)) : state.duration);
   const now = new Date();
   const rec = {
     id: 's' + now.getTime() + Math.floor(Math.random()*1000),
@@ -2208,6 +2249,7 @@ function finishTimer(manual){
     theme: state.theme,
     ms: ms
   };
+  if(isEarly) rec.early = true;   // 일찍 마친 세션 표시 (통계·기록 계산에는 영향 없음)
   const dbBefore = DB.load();
   const goalBefore = goalInfo(dbBefore, now).achieved;
   const subjBefore = subjectGoalAchieved(dbBefore, rec.subject, now);
@@ -2235,10 +2277,12 @@ function finishTimer(manual){
   if(goalJustDone) note = '🎯 오늘 목표 ' + goalLabel(goalAfter.goalMin) + ' 달성!';
   else if(subjGoalJustDone) note = '🎯 ' + rec.subject + ' 목표 ' + goalLabel(subjGoalMin) + ' 달성!';
   else if(weekGoalJustDone) note = '🎯 이번 주 목표 ' + goalLabel(weekAfter.goalMin) + ' 달성!';
+  else if(isEarly) note = fmtSessionDur(ms) + ' · ' + rec.subject + ' 기록했어요 · 잠깐 쉬어도 좋아요';
   else if(pomodoro) note = '수고했어요 · 모드에서 ☕ 5분 휴식을 골라 쉬어가도 좋아요';
   if(goalJustDone && subjGoalJustDone) note += ' · ' + rec.subject + ' 목표도 달성!';
   if((goalJustDone || subjGoalJustDone) && weekGoalJustDone) note += ' · 주간 목표도 달성!';
   if((goalJustDone || subjGoalJustDone) && pomodoro) note += ' · ☕ 5분 휴식도 골라봐요';
+  if((goalJustDone || subjGoalJustDone) && isEarly) note += ' · 잠깐 쉬어도 좋아요';
   if(state.restoredDone) note = '그 사이 타이머가 다 끝나 있어서 카드로 저장했어요';
   openCard(false, note, rec.id);   // 방금 끝난 이 세션 기록으로 카드 생성 (v0.11)
   // 자동 이어가기(opt-in): 집중이 자연 종료되면 5분 휴식을 자동으로 시작(카드 모달 뒤에서 진행)
@@ -2256,7 +2300,8 @@ function finishTimer(manual){
   if(goalJustDone) toast('🎯 오늘 목표 달성! 카드가 나왔어요');
   else if(subjGoalJustDone) toast('🎯 ' + rec.subject + ' 목표 달성! 카드가 나왔어요');
   else if(weekGoalJustDone) toast('🎯 이번 주 목표 달성! 카드가 나왔어요');
-  else toast(manual ? '세션을 기록했어요'
+  else toast(isEarly ? fmtSessionDur(ms) + ' · ' + rec.subject + ' 기록했어요 · 잠깐 쉬어도 좋아요'
+    : manual ? '세션을 기록했어요'
     : (pomodoro ? '집중 완료! 카드가 나왔어요 · 5분 쉬어볼까요?' : '집중 완료! 카드가 나왔어요'));
 }
 
@@ -2929,6 +2974,51 @@ function renderHeat(db, now){
    - 새로 수집하는 정보 없음 — 이미 저장된 세션(날짜·과목·ms)을 브라우저 안에서 더하기만 한다. */
 const STATS_WEEKS = 4;
 
+/* ⏰ 시간대별 집중 분석 (v0.28)
+   - 세션에 이미 있는 시각(at 또는 atLabel)을 6시간 4구간(0–6·6–12·12–18·18–24시)으로 묶어
+     어느 시간대에 가장 많이 공부했는지 보여준다. 새로 수집하는 정보 없음. */
+const TIME_BUCKETS = [
+  { from: 0, to: 6, label: '0–6시', name: '새벽', color: '#8f9bff' },
+  { from: 6, to: 12, label: '6–12시', name: '오전', color: '#ffc56e' },
+  { from: 12, to: 18, label: '12–18시', name: '오후', color: '#6ee7c8' },
+  { from: 18, to: 24, label: '18–24시', name: '저녁', color: '#ff8fb8' }
+];
+function sessionHour(s){
+  if(!s || typeof s !== 'object') return -1;
+  if(typeof s.at === 'string' && s.at){
+    const d = new Date(s.at);
+    if(!isNaN(d.getTime())) return d.getHours();
+  }
+  if(typeof s.atLabel === 'string'){
+    const m = /^(\d{1,2}):\d{2}/.exec(s.atLabel);
+    if(m){ const h = parseInt(m[1], 10); if(h >= 0 && h <= 23) return h; }
+  }
+  return -1;
+}
+function timeOfDayStats(sessions){
+  const buckets = TIME_BUCKETS.map(function(b, i){
+    return { idx: i, from: b.from, to: b.to, label: b.label, name: b.name, color: b.color, ms: 0 };
+  });
+  let total = 0, used = 0;
+  (sessions || []).forEach(function(s){
+    if(!s || typeof s.ms !== 'number' || !isFinite(s.ms) || s.ms <= 0) return;
+    const h = sessionHour(s);
+    if(h < 0) return;
+    const idx = Math.min(3, Math.floor(h / 6));
+    buckets[idx].ms += s.ms;
+    total += s.ms;
+    used++;
+  });
+  let top = null, active = 0;
+  buckets.forEach(function(b){
+    b.pct = total > 0 ? Math.round((b.ms / total) * 100) : 0;
+    if(b.ms > 0) active++;
+    if(!top || b.ms > top.ms) top = b;
+  });
+  if(active < 2 || !top || top.ms <= 0) top = null;   // 기록이 적으면 안내만
+  return { total: total, used: used, active: active, buckets: buckets, top: top };
+}
+
 function overallStats(sessions, now){
   const d = now || new Date();
   const by = {};
@@ -3026,6 +3116,29 @@ function renderStats(now){
       weeks.appendChild(row);
     });
     if(weeks.setAttribute) weeks.setAttribute('aria-label', '최근 4주 주별 합계: ' + st.weeks.map(function(w){ return w.label + ' ' + (w.ms > 0 ? fmtDurKo(w.ms) : '0분'); }).join(', '));
+  }
+  const tod = timeOfDayStats(db.sessions);
+  const todBar = $('statsTodBar'), todLeg = $('statsTodLegend'), todNote = $('statsTodNote');
+  if(todBar && todLeg){
+    todBar.innerHTML = ''; todLeg.innerHTML = '';
+    if(tod.top){
+      const shown = tod.buckets.filter(function(b){ return b.ms > 0; });
+      shown.forEach(function(b){
+        const seg = document.createElement('i');
+        seg.style.width = Math.max(2, (b.ms / tod.total) * 100).toFixed(1) + '%';
+        seg.style.background = b.color;
+        todBar.appendChild(seg);
+        const item = document.createElement('span');
+        item.className = 'sleg';
+        item.innerHTML = '<i style="background:' + b.color + '"></i>' + b.label +
+          ' <b>' + fmtDurKo(b.ms) + '</b> <em>' + b.pct + '%</em>';
+        todLeg.appendChild(item);
+      });
+      if(todBar.setAttribute) todBar.setAttribute('aria-label', '시간대별 집중: ' + shown.map(function(b){ return b.label + ' ' + fmtDurKo(b.ms) + ' ' + b.pct + '%'; }).join(', '));
+      if(todNote) todNote.textContent = '가장 집중 잘 되는 시간대는 ' + tod.top.name + ' ' + tod.top.label + '예요 (' + tod.top.pct + '%)';
+    }else if(todNote){
+      todNote.textContent = tod.used > 0 ? '시간대별로 보여드리려면 시간대가 다른 기록이 조금 더 필요해요.' : '기록이 쌓이면 언제 가장 집중 잘 되는지 보여드려요.';
+    }
   }
   const sub = $('statsSub');
   if(sub) sub.textContent = st.total > 0
@@ -5418,6 +5531,7 @@ function restore(){
 function bind(){
   $('startBtn').addEventListener('click', startTimer);
   $('resetBtn').addEventListener('click', () => resetTimer(false));
+  $('earlyBtn').addEventListener('click', finishFocusEarly);   // ⏹ 여기까지 저장하고 쉬기 (v0.28)
   // 로그인 · 계정 · 개인정보 안내 (v0.12)
   $('accountBtn').addEventListener('click', openAccountOrAuth);
   $('closeAuth').addEventListener('click', closeAuthModal);
