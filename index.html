@@ -736,6 +736,23 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   body.light .dlg .appsearch{background:rgba(255,255,255,.85);border-color:rgba(43,42,51,.16)}
   .dlg .appsearch:focus{outline:none;border-color:var(--accent)}
   .appempty{font-size:11.5px;color:var(--dim2);text-align:center;padding:14px 0}
+  /* ══ 앱 잠금 카테고리 탭 · 일괄 선택 (v0.30) ══ */
+  .appcats{display:flex;gap:6px;overflow-x:auto;margin:8px 0 6px;padding:1px 1px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .appcats::-webkit-scrollbar{display:none}
+  .appcat{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border-radius:99px;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);color:var(--dim);font:inherit;font-size:11.5px;font-weight:650;white-space:nowrap;cursor:pointer}
+  .appcat:hover{color:var(--ink);background:rgba(255,255,255,.09)}
+  .appcat span{font-size:10px;font-weight:800;color:var(--dim2);background:rgba(255,255,255,.08);padding:1px 6px;border-radius:99px}
+  .appcat[aria-selected="true"]{color:#0b0b12;background:rgba(255,255,255,.92);border-color:transparent;box-shadow:0 6px 16px rgba(0,0,0,.24)}
+  .appcat[aria-selected="true"] span{color:rgba(11,11,18,.72);background:rgba(11,11,18,.10)}
+  body.light .appcat{background:rgba(255,255,255,.62);border-color:rgba(40,40,60,.14);color:rgba(43,42,51,.74)}
+  body.light .appcat:hover{color:#2b2a33;background:rgba(255,255,255,.92)}
+  body.light .appcat span{background:rgba(43,42,51,.08);color:rgba(43,42,51,.55)}
+  body.light .appcat[aria-selected="true"]{color:#fff8f2;background:#2b2a33;border-color:transparent;box-shadow:0 6px 16px rgba(43,42,51,.20)}
+  body.light .appcat[aria-selected="true"] span{color:rgba(255,248,242,.85);background:rgba(255,255,255,.18)}
+  .appbulk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 2px}
+  .appbulk .btn{flex:1 1 auto;padding:8px 8px;font-size:11px;border-radius:11px;white-space:nowrap}
+  .appbulk .btn[disabled]{opacity:.42;cursor:default;pointer-events:none}
 </style>
 </head>
 <body>
@@ -915,7 +932,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.29 — 첫 방문 사용법 튜토리얼, Android 앱(집중 중 앱 잠금 포함), 개인정보처리방침<br>
+    프로토타입 v0.30 — Android 앱 잠금 카테고리별 선택(전체·SNS·영상·게임·웹·기타), 첫 방문 튜토리얼, 개인정보처리방침<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button> · <a href="privacy.html">개인정보처리방침</a> · <button class="linkbtn2" id="tutReopenBtn" type="button">사용법 다시 보기</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -1067,13 +1084,18 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   </div>
 </div>
 
-<!-- app picker modal (Android 앱 잠금에서 잠글 앱 고르기) v0.29 -->
+<!-- app picker modal (Android 앱 잠금에서 잠글 앱 고르기) v0.29 · 카테고리 탭 v0.30 -->
 <div class="modal" id="appPickerModal" role="dialog" aria-modal="true" aria-label="잠글 앱 고르기" aria-hidden="true">
   <div class="dlg">
     <button class="dlgx" id="closeAppPicker" type="button" aria-label="닫기">✕</button>
     <h2>잠글 앱 고르기</h2>
-    <p class="sub">고른 앱만 집중 중에 가려요. 아무것도 고르지 않으면 차단할 앱이 없어요. 전화·문자·설정·모멘트타이머·긴급전화는 목록에 없고 차단되지 않아요.</p>
+    <p class="sub">고른 앱만 집중 중에 가려요. 카테고리 탭으로 나눠 고르거나, 버튼으로 현재 목록을 한 번에 잠글 수 있어요. 전화·문자·설정·모멘트타이머·긴급전화는 목록에 없고 차단되지 않아요.</p>
     <input class="appsearch" id="appSearch" type="text" placeholder="앱 이름 검색" aria-label="앱 이름 검색">
+    <div class="appcats" id="appCats" role="tablist" aria-label="앱 카테고리"></div>
+    <div class="appbulk">
+      <button class="btn ghost sm" id="appBulkOn" type="button">전체 모두 잠그기</button>
+      <button class="btn ghost sm" id="appBulkOff" type="button">모두 해제</button>
+    </div>
     <div class="applist" id="appList" role="group" aria-label="잠글 앱 목록"></div>
     <div class="actions2">
       <button class="btn ghost" id="appPickerCancel" type="button">닫기</button>
@@ -5742,17 +5764,108 @@ function cloudAuthReady(){
    - 집중 타이머가 실행 중이고 앱 잠금 토글이 켜져 있고 잠글 앱을 1개 이상 골랐을 때만 켬
    - 타이머 일시정지·종료·초기화 시 즉시 해제 (renderClock → appLockSync 가 상태 변화를 감지)
    - 설정(appLock·blockedApps)은 기기 전용 — cloudSafeSettings 에서 제외해 서버로 보내지 않는다 */
-const AppLock = { bridge:null, enabled:false, selected:[], apps:[], draft:[], permUsage:false, permOverlay:false };
+const AppLock = { bridge:null, enabled:false, selected:[], apps:[], draft:[], cat:'all', permUsage:false, permOverlay:false };
 let __appLockLastKey = '';
 function appLockBridge(){
   return (typeof window !== 'undefined' && window.MomentAndroid) ? window.MomentAndroid : null;
 }
 function appLockSupported(){ return !!appLockBridge(); }
+/* ── v0.30: 앱 잠금 카테고리 — 전체 + 4개 분류 + 기타 ──
+   Android ApplicationInfo.category(API 26+: 0 게임·1 오디오·2 비디오·4 소셜)를 먼저 보고,
+   정의되지 않은 앱(CATEGORY_UNDEFINED=-1)은 패키지명·앱 이름 키워드로 분류한다.
+   구버전 APK·시뮬레이션처럼 category 필드가 없어도 키워드 fallback으로 그대로 동작한다. */
+const APP_LOCK_CATS = [
+  { id:'all', label:'전체' },
+  { id:'social', label:'SNS · 메신저' },
+  { id:'media', label:'영상 · 미디어' },
+  { id:'game', label:'게임' },
+  { id:'browse', label:'웹 · 쇼핑' },
+  { id:'other', label:'기타' }
+];
+const APP_LOCK_CAT_KEYWORDS = {
+  social: ['instagram','facebook','threads','twitter','tiktok','kakao.talk','kakaotalk','kakao.story','kakaostory','discord','telegram','whatsapp','linecorp','nhn.android.band','snapchat','linkedin','pinterest','reddit','weverse','bereal','tumblr','mastodon','bluesky',
+    '인스타그램','인스타','페이스북','스레드','트위터','틱톡','카카오톡','카톡','카카오스토리','디스코드','텔레그램','왓츠앱','밴드','스냅챗','링크드인','핀터레스트','레딧','위버스','블루스카이','텀블러'],
+  media: ['youtube','netflix','tving','wavve','watcha','disney','twitch','chzzk','soop','afreeca','spotify','melon','genie','vibe','sktelecom.flo','bugs','soundcloud','music','video','player','laftel','coupangplay','serieson','kbs','sbs','mbc','mnet','vlc','kodi','plex','audiomack',
+    '유튜브','넷플릭스','티빙','웨이브','왓챠','디즈니','트위치','치지직','스포티파이','멜론','지니','바이브','사운드클라우드','라프텔','쿠팡플레이','시리즈온','벅스','팟빵','오디오','뮤직'],
+  game: ['game','pubg','brawl','minecraft','roblox','amongus','candycrush','clashofclans','clashroyale','freefire','fortnite','garena','supercell','riotgames','wildrift','fifa','eafootball','sudoku','chess','pokemon','mihoyo','hoyoverse','genshin','honkai','starcraft','overwatch','hearthstone','diablo','nexon','netmarble','ncsoft','kakaogames','com.king.','rovio','epicgames','activision','com.ea.','eamobile','gameloft','mojang','dreamgames','playrix','outfit7',
+    '게임','넥슨','엔씨','넷마블','카카오게임','배틀그라운드','브롤스타즈','마인크래프트','로블록스','어몽어스','클래시','리그오브레전드','원신','붕괴','스타크래프트','오버워치','하스스톤','디아블로','피파','메이플','리니지','로스트아크','발로란트'],
+  browse: ['chrome','sbrowser','whale','firefox','browser','nhn.android.search','naver','daum','coupang','baemin','musinsa','ably','zigzag','gmarket','11st','elevenst','temu','aliexpress','kakaobrowser','puffin','microsoft.emmx','opera','brave','duckduckgo','ohou','kurly','wemakeprice','tmon','ssg','lotteon','oliveyoung',
+    '크롬','웨일','파이어폭스','브라우저','네이버','다음','쿠팡','배달의민족','배민','무신사','에이블리','지그재그','지마켓','11번가','테무','알리익스프레스','오늘의집','컬리','위메프','티몬','롯데온','올리브영']
+};
+// Android ApplicationInfo.category 상수 (API 26+) → 우리 분류
+const APP_LOCK_ANDROID_CATS = { 0:'game', 1:'media', 2:'media', 4:'social' };
+// 전화·문자·설정·모멘트타이머·긴급전화(112·119)·시스템 UI — 목록·일괄 선택에서 절대 제외 (v0.30)
+const APP_LOCK_WHITELIST = [
+  'com.android.dialer','com.google.android.dialer','com.samsung.android.dialer','com.android.phone','com.samsung.android.incallui',
+  'com.android.server.telecom','com.android.mms','com.google.android.apps.messaging','com.samsung.android.messaging',
+  'com.android.settings','com.android.systemui','com.android.emergency','com.samsung.android.emergency','com.google.android.apps.safetyhub',
+  'android','io.github.xort486max.momenttimer'
+];
+function appLockIsWhitelisted(pkg){
+  if(!pkg) return true;
+  const p = String(pkg).toLowerCase();
+  if(APP_LOCK_WHITELIST.indexOf(p) >= 0) return true;
+  if(/(^|\.)(dialer|emergency|telecom|incallui|mms|messaging|settings|systemui)($|\.)/.test(p)) return true;
+  return false;
+}
+function appLockCategoryOf(app){
+  if(!app) return 'other';
+  const pkg = String(app.pkg || '').toLowerCase();
+  const label = String(app.label || '').toLowerCase();
+  // 1) Android가 알려준 카테고리 (게임·오디오·비디오·소셜만 매핑, 나머지는 fallback)
+  const raw = app.category;
+  if(raw !== undefined && raw !== null && raw !== ''){
+    const c = Number(raw);
+    if(!isNaN(c) && APP_LOCK_ANDROID_CATS[c]) return APP_LOCK_ANDROID_CATS[c];
+  }
+  // 2) 패키지명·앱 이름 키워드 fallback (category 없음 또는 CATEGORY_UNDEFINED=-1)
+  if(label === 'line' || label === '라인') return 'social';
+  if(label === 'flo' || label === '플로') return 'media';
+  const order = ['social','media','game','browse'];
+  for(let i=0;i<order.length;i++){
+    const kws = APP_LOCK_CAT_KEYWORDS[order[i]];
+    for(let j=0;j<kws.length;j++){
+      if(pkg.indexOf(kws[j]) >= 0 || label.indexOf(kws[j]) >= 0) return order[i];
+    }
+  }
+  return 'other';
+}
+function appLockCatLabel(id){
+  for(let i=0;i<APP_LOCK_CATS.length;i++) if(APP_LOCK_CATS[i].id === id) return APP_LOCK_CATS[i].label;
+  return '기타';
+}
+function appLockSearchQuery(){
+  return String(($('appSearch') && $('appSearch').value) || '').trim().toLowerCase();
+}
+function appLockFilteredApps(){
+  const q = appLockSearchQuery();
+  return AppLock.apps.filter(function(a){
+    if(AppLock.cat !== 'all' && appLockCategoryOf(a) !== AppLock.cat) return false;
+    if(!q) return true;
+    return appLockAppLabel(a).toLowerCase().indexOf(q) >= 0 || String(a.pkg).toLowerCase().indexOf(q) >= 0;
+  });
+}
+function appLockCatCounts(){
+  const counts = {};
+  APP_LOCK_CATS.forEach(function(c){ counts[c.id] = { total:0, sel:0 }; });
+  AppLock.apps.forEach(function(a){
+    const id = appLockCategoryOf(a);
+    const on = AppLock.draft.indexOf(a.pkg) >= 0;
+    if(!counts[id]) counts[id] = { total:0, sel:0 };
+    counts[id].total++; counts.all.total++;
+    if(on){ counts[id].sel++; counts.all.sel++; }
+  });
+  return counts;
+}
+function appLockBulkLabel(){
+  if(appLockSearchQuery()) return '검색 결과 모두 잠그기';
+  return AppLock.cat === 'all' ? '전체 모두 잠그기' : '이 카테고리 모두 잠그기';
+}
 function appLockNormalize(list){
   if(!Array.isArray(list)) return [];
   const out = [];
-  list.forEach(function(p){ if(typeof p === 'string' && p && p.indexOf('.') > 0 && out.indexOf(p) < 0) out.push(p); });
-  return out.slice(0, 60);
+  list.forEach(function(p){ if(typeof p === 'string' && p && p.indexOf('.') > 0 && !appLockIsWhitelisted(p) && out.indexOf(p) < 0) out.push(p); });
+  return out.slice(0, 500);
 }
 function appLockRefreshPerms(){
   const b = AppLock.bridge;
@@ -5834,12 +5947,58 @@ function toggleAppLock(){
   return AppLock.enabled;
 }
 function appLockAppLabel(a){ return (a && a.label) ? a.label : (a && a.pkg) ? a.pkg : ''; }
+function renderAppCats(){
+  const bar = $('appCats');
+  if(!bar) return;
+  const counts = appLockCatCounts();
+  bar.innerHTML = APP_LOCK_CATS.map(function(c){
+    const n = counts[c.id] || { total:0, sel:0 };
+    const cnt = n.total ? (n.sel + '/' + n.total) : '0';
+    const on = AppLock.cat === c.id;
+    return '<button class="appcat" type="button" role="tab" data-cat="' + c.id + '" aria-selected="' + (on ? 'true' : 'false') + '">' + escapeHtml(c.label) + ' <span>' + cnt + '</span></button>';
+  }).join('');
+  if(bar.querySelectorAll){
+    bar.querySelectorAll('.appcat').forEach(function(b){
+      b.addEventListener('click', function(){ appLockSetCat(b.getAttribute('data-cat')); });
+    });
+  }
+  if(bar.querySelector){
+    const act = bar.querySelector('.appcat[aria-selected="true"]');
+    try{ if(act && act.scrollIntoView) act.scrollIntoView({ block:'nearest', inline:'center' }); }catch(e){}
+  }
+  const list = appLockFilteredApps();
+  const bon = $('appBulkOn'), boff = $('appBulkOff');
+  if(bon){
+    bon.textContent = appLockBulkLabel();
+    bon.disabled = list.length === 0;
+  }
+  if(boff){
+    boff.disabled = !list.some(function(a){ return AppLock.draft.indexOf(a.pkg) >= 0; });
+  }
+}
+function appLockSetCat(id){
+  let valid = false;
+  APP_LOCK_CATS.forEach(function(c){ if(c.id === id) valid = true; });
+  if(!valid) return false;
+  AppLock.cat = id;
+  renderAppPicker();
+  return true;
+}
 function renderAppPicker(){
+  renderAppCats();
   const box = $('appList');
   if(!box) return;
-  const q = String(($('appSearch') && $('appSearch').value) || '').trim().toLowerCase();
-  const list = AppLock.apps.filter(function(a){ return !q || appLockAppLabel(a).toLowerCase().indexOf(q) >= 0 || String(a.pkg).toLowerCase().indexOf(q) >= 0; });
-  if(!list.length){ box.innerHTML = '<div class="appempty">' + (AppLock.apps.length ? '검색 결과가 없어요' : '표시할 앱이 없어요') + '</div>'; return; }
+  const q = appLockSearchQuery();
+  const list = appLockFilteredApps();
+  if(!list.length){
+    let msg = '표시할 앱이 없어요';
+    if(AppLock.apps.length){
+      if(q) msg = '검색 결과가 없어요';
+      else if(AppLock.cat !== 'all') msg = '이 카테고리에 앱이 없어요';
+    }
+    box.innerHTML = '<div class="appempty">' + msg + '</div>';
+    return;
+  }
   box.innerHTML = list.map(function(a){
     const on = AppLock.draft.indexOf(a.pkg) >= 0;
     return '<button class="appitem" type="button" data-pkg="' + escapeHtml(a.pkg) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + escapeHtml(appLockAppLabel(a)) + '</b><span>' + (on ? '잠김 ✓' : '') + '</span></button>';
@@ -5851,10 +6010,29 @@ function renderAppPicker(){
   }
 }
 function appLockToggleDraft(pkg){
-  if(!pkg) return;
+  if(!pkg || appLockIsWhitelisted(pkg)) return;
   const i = AppLock.draft.indexOf(pkg);
   if(i >= 0) AppLock.draft.splice(i, 1); else AppLock.draft.push(pkg);
   renderAppPicker();
+}
+function appLockBulkSelect(){
+  const list = appLockFilteredApps();
+  let added = 0;
+  list.forEach(function(a){
+    if(appLockIsWhitelisted(a.pkg)) return;
+    if(AppLock.draft.indexOf(a.pkg) < 0){ AppLock.draft.push(a.pkg); added++; }
+  });
+  renderAppPicker();
+  return added;
+}
+function appLockBulkClear(){
+  const list = appLockFilteredApps();
+  const inView = {};
+  list.forEach(function(a){ inView[a.pkg] = true; });
+  const before = AppLock.draft.length;
+  AppLock.draft = AppLock.draft.filter(function(p){ return !inView[p]; });
+  renderAppPicker();
+  return before - AppLock.draft.length;
 }
 function openAppPicker(){
   if(!AppLock.bridge) return false;
@@ -5862,9 +6040,10 @@ function openAppPicker(){
   try{
     const raw = AppLock.bridge.getLaunchableApps();
     const arr = JSON.parse(String(raw || '[]'));
-    AppLock.apps = Array.isArray(arr) ? arr.filter(function(a){ return a && typeof a.pkg === 'string'; }) : [];
+    AppLock.apps = Array.isArray(arr) ? arr.filter(function(a){ return a && typeof a.pkg === 'string' && !appLockIsWhitelisted(a.pkg); }) : [];
   }catch(e){ AppLock.apps = []; }
   AppLock.draft = AppLock.selected.slice();
+  AppLock.cat = 'all';
   if($('appSearch')) $('appSearch').value = '';
   renderAppPicker();
   openModalEl('appPickerModal');
@@ -5943,6 +6122,8 @@ function bind(){
   $('appPickerSave').addEventListener('click', saveAppPicker);
   $('appPickerModal').addEventListener('click', (e) => { if(e.target === $('appPickerModal')) closeAppPicker(); });
   $('appSearch').addEventListener('input', renderAppPicker);
+  $('appBulkOn').addEventListener('click', appLockBulkSelect);   // v0.30 현재 탭/검색 결과 일괄 선택
+  $('appBulkOff').addEventListener('click', appLockBulkClear);    // v0.30 현재 탭/검색 결과 일괄 해제
   $('authModal').addEventListener('click', (e) => { if(e.target === $('authModal')) closeAuthModal(); });
   $('accountModal').addEventListener('click', (e) => { if(e.target === $('accountModal')) closeModalEl('accountModal'); });
   $('privacyModal').addEventListener('click', (e) => { if(e.target === $('privacyModal')) closeModalEl('privacyModal'); });

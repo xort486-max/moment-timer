@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -18,12 +19,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 모멘트타이머 Android 앱 (v0.29)
+ * 모멘트타이머 Android 앱 (v0.30)
  * - 저장소의 index.html·privacy.html 등을 assets/www 에 내장해 WebViewAssetLoader
  *   (https://appassets.androidplatform.net/assets/www/) 로 연다 → 웹 버전과 같은 출처·localStorage·서비스워커.
  * - 웹 앱에는 window.MomentAndroid 브리지만 더한다:
  *   checkPermissions / openUsageAccessSettings / openOverlaySettings / getLaunchableApps /
  *   updateLock / consumeEmergencyOff
+ * - getLaunchableApps 의 각 항목은 {pkg, label, category} — category 는 ApplicationInfo.category(API 26+) 정수값
+ *   (0 게임·1 오디오·2 비디오·4 소셜, 정의 없음은 -1). JS가 이 값과 패키지명/앱 이름 키워드로 카테고리를 나눈다.
  * - 앱 잠금은 AppLockService(UsageStatsManager + SYSTEM_ALERT_WINDOW 오버레이)가 담당한다.
  */
 class MainActivity : Activity() {
@@ -50,7 +53,7 @@ class MainActivity : Activity() {
         s.builtInZoomControls = false
         s.displayZoomControls = false
         s.mediaPlaybackRequiresUserGesture = true
-        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.29"
+        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.30"
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -148,7 +151,7 @@ class MainActivity : Activity() {
                 val pm = activity.packageManager
                 val resolved = pm.queryIntentActivities(intent, 0)
                 val seen = HashSet<String>()
-                val items = ArrayList<Pair<String, String>>()
+                val items = ArrayList<Triple<String, String, Int>>()
                 for (ri in resolved) {
                     val pkg = ri.activityInfo?.packageName ?: continue
                     if (seen.contains(pkg)) continue
@@ -158,14 +161,21 @@ class MainActivity : Activity() {
                     } catch (_: Exception) {
                         pkg
                     }
+                    // v0.30: ApplicationInfo.category (API 26+, minSdk 26) — 정의 없음은 CATEGORY_UNDEFINED(-1)
+                    val category = try {
+                        ri.activityInfo?.applicationInfo?.category ?: ApplicationInfo.CATEGORY_UNDEFINED
+                    } catch (_: Exception) {
+                        ApplicationInfo.CATEGORY_UNDEFINED
+                    }
                     seen.add(pkg)
-                    items.add(Pair(pkg, label))
+                    items.add(Triple(pkg, label, category))
                 }
                 items.sortBy { it.second.lowercase() }
                 for (item in items) {
                     val o = JSONObject()
                     o.put("pkg", item.first)
                     o.put("label", item.second)
+                    o.put("category", item.third)
                     arr.put(o)
                 }
             } catch (_: Exception) {
