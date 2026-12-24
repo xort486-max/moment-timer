@@ -22,7 +22,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 모멘트타이머 Android 앱 (v0.31)
+ * 모멘트타이머 Android 앱 (v0.32)
  * - 저장소의 index.html·privacy.html 등을 assets/www 에 내장해 WebViewAssetLoader
  *   (https://appassets.androidplatform.net/assets/www/) 로 연다 → 웹 버전과 같은 출처·localStorage·서비스워커.
  * - 웹 앱에는 window.MomentAndroid 브리지만 더한다:
@@ -31,6 +31,7 @@ import org.json.JSONObject
  *   권한이 꺼져 있으면 네이티브 AlertDialog 로 바로 안내하고 각 설정 화면으로 이동한다.
  *   설정 화면에서 돌아오면(onResume) 상태를 다시 확인하며, "나중에"를 누르면 이 실행 세션에서는 다시 띄우지 않는다.
  * - v0.31: 오버레이의 '비상 해제' 버튼을 없앴다. 타이머를 일시정지하면 즉시 풀리고 다시 시작하면 즉시 잠긴다.
+ * - v0.32: 앱 잠금 온/오프 토글을 없앴다. 잠글 앱을 1개 이상 고르고 두 권한을 허용하면 집중 타이머 시작·재개 시 자동으로 잠긴다.
  * - getLaunchableApps 의 각 항목은 {pkg, label, category} — category 는 ApplicationInfo.category(API 26+) 정수값
  *   (0 게임·1 오디오·2 비디오·4 소셜, 정의 없음은 -1). JS가 이 값과 패키지명/앱 이름 키워드로 카테고리를 나눈다.
  * - 앱 잠금은 AppLockService(UsageStatsManager + SYSTEM_ALERT_WINDOW 오버레이)가 담당한다.
@@ -63,7 +64,7 @@ class MainActivity : Activity() {
         s.builtInZoomControls = false
         s.displayZoomControls = false
         s.mediaPlaybackRequiresUserGesture = true
-        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.31"
+        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.32"
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -308,6 +309,7 @@ class MainActivity : Activity() {
          * active=true 이면 잠금 시작(또는 갱신), false 이면 즉시 해제.
          * endsAtMs: 카운트다운 종료 시각(epoch ms), 자유 스톱워치는 0.
          * v0.31: 비상 해제 플래그를 없앴다 — 일시정지→false(즉시 해제), 재개→true(즉시 잠금).
+         * v0.32: JS는 토글 없이 집중 타이머 시작·재개 때마다 active=true 를 보낸다(잠글 앱 0개·권한 없음이면 false).
          */
         @JavascriptInterface
         fun updateLock(active: Boolean, endsAtMs: Long, blockedCsv: String) {

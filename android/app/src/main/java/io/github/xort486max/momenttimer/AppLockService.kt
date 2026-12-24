@@ -29,7 +29,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /**
- * 집중 모드 앱 잠금 서비스 (v0.31)
+ * 집중 모드 앱 잠금 서비스 (v0.32)
  * - UsageStatsManager 로 지금 화면에 열린 앱(포그라운드)을 확인한다. 사용 기록 데이터는 기기 안에서만 사용하고
  *   어디에도 저장·전송하지 않는다(마지막으로 본 패키지 이름만 메모리에 둔다).
  * - 사용자가 고른 '잠글 앱'이 열려 있으면 SYSTEM_ALERT_WINDOW 오버레이로 남은 시간 + '모멘트타이머로 돌아가기'만 띄운다.
@@ -129,7 +129,7 @@ class AppLockService : Service() {
     private fun createChannel() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val ch = NotificationChannel(CHANNEL_ID, "집중 모드 앱 잠금", NotificationManager.IMPORTANCE_LOW)
-        ch.description = "집중 타이머가 도는 동안 앱 잠금이 켜져 있음을 알려요"
+        ch.description = "집중 타이머가 도는 동안 고른 앱이 잠겨 있음을 알려요"
         nm.createNotificationChannel(ch)
     }
 
@@ -142,7 +142,7 @@ class AppLockService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_lock)
-            .setContentTitle("집중 중 · 앱 잠금 켜짐")
+            .setContentTitle("집중 중 · 고른 앱 잠금")
             .setContentText("모멘트타이머로 돌아가면 잠금과 남은 시간을 볼 수 있어요")
             .setContentIntent(pi)
             .setOngoing(true)
