@@ -4,8 +4,8 @@ import android.app.AppOpsManager
 import android.content.Context
 import android.os.Build
 import android.os.Process
+import android.provider.Telephony
 import android.telecom.TelecomManager
-import android.telephony.SmsManager
 
 /**
  * 앱 잠금 설정 저장소 (기기 전용 — 서버로 보내지 않는다).
@@ -68,7 +68,7 @@ object AppLockStore {
         } catch (_: Exception) {
         }
         try {
-            val sms = SmsManager.getDefaultSmsPackage(ctx)
+            val sms = Telephony.Sms.getDefaultSmsPackage(ctx)
             if (!sms.isNullOrEmpty() && pkg == sms) return true
         } catch (_: Exception) {
         }
