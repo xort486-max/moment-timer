@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.xort486max.momenttimer"
         minSdk = 26
         targetSdk = 34
-        versionCode = 32
-        versionName = "0.32"
+        versionCode = 33
+        versionName = "0.33"
     }
 
     signingConfigs {
@@ -51,6 +51,8 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.webkit:webkit:1.12.1")
+    // v0.33: Google 로그인을 Chrome Custom Tabs로 열고 딥링크로 앱에 돌아온다
+    implementation("androidx.browser:browser:1.8.0")
 }
 
 // 웹 앱 파일을 assets/www 로 복사해 오프라인에서도 그대로 열리게 한다 (GitHub Pages와 같은 파일)

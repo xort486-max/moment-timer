@@ -753,6 +753,21 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   .appbulk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 2px}
   .appbulk .btn{flex:1 1 auto;padding:8px 8px;font-size:11px;border-radius:11px;white-space:nowrap}
   .appbulk .btn[disabled]{opacity:.42;cursor:default;pointer-events:none}
+
+  /* ══ 독립 앱 Google 로그인 복귀 브리지 (v0.33) — 외부 브라우저가 ?app_auth=1 로 돌아오면 이 화면만 보여주고 앱으로 토큰을 넘긴다 ══ */
+  .aab{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:22px;
+    background:radial-gradient(120% 90% at 50% 0%,#1a1030 0%,#0a0a12 62%);color:#f3f0f8}
+  .aab[hidden]{display:none}
+  .aab .card{width:min(420px,100%);border-radius:22px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);padding:26px 22px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .aab .ic{width:64px;height:64px;margin:0 auto 12px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1;
+    background:radial-gradient(circle at 30% 25%,rgba(201,139,255,.30),rgba(143,184,255,.10) 70%);border:1px solid rgba(255,255,255,.14)}
+  .aab h1{font-size:18px;font-weight:750;margin:0 0 8px;line-height:1.4}
+  .aab p{font-size:13px;line-height:1.6;color:rgba(243,240,248,.66);margin:0 0 14px}
+  .aab a.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 16px;border-radius:14px;
+    background:linear-gradient(135deg,#c98bff,#8fb8ff);color:#120a1e;font-size:14px;font-weight:750;text-decoration:none}
+  .aab a.go:hover{filter:brightness(1.06)}
+  .aab .tiny{font-size:11px;color:rgba(243,240,248,.42);margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -931,7 +946,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.32 — 앱 잠금 토글 없이 집중 시작 시 자동 잠금·일시정지 즉시 해제·재개 즉시 잠금, 카테고리별 선택, 첫 방문 튜토리얼, 개인정보처리방침<br>
+    프로토타입 v0.33 — 독립 앱 Google 로그인 복귀(브라우저→앱 딥링크), 앱 잠금 자동 잠금, 카테고리별 선택, 첫 방문 튜토리얼, 개인정보처리방침<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button> · <a href="privacy.html">개인정보처리방침</a> · <button class="linkbtn2" id="tutReopenBtn" type="button">사용법 다시 보기</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -1229,6 +1244,17 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     <div class="sgopts" id="sgGoals" role="group" aria-label="과목 목표 시간 선택"></div>
     <div class="authmsg" id="sgMsg" role="status" aria-live="polite"></div>
     <p class="note">과목별 목표는 오늘 하루 기준이에요 · 다른 설정처럼 이 브라우저(로그인하면 클라우드)에만 저장돼요</p>
+  </div>
+</div>
+
+<!-- 독립 앱 Google 로그인 복귀 브리지 (v0.33) — 외부 브라우저가 ?app_auth=1 로 돌아오면 이 화면만 보여주고 momenttimer://auth-callback 으로 토큰을 넘긴다 -->
+<div class="aab" id="appAuthBridge" role="dialog" aria-modal="true" aria-label="모멘트타이머 앱으로 돌아가는 중" hidden>
+  <div class="card">
+    <div class="ic" aria-hidden="true">🔐</div>
+    <h1>모멘트타이머 앱으로 돌아가는 중이에요</h1>
+    <p id="appAuthBridgeDesc">자동으로 돌아가지 않으면 아래 버튼을 눌러 주세요.</p>
+    <a class="go" id="appBridgeGo" href="momenttimer://auth-callback">모멘트타이머 앱으로 돌아가기</a>
+    <p class="tiny">로그인 정보는 앱 안에만 저장돼요 · 이 창은 닫아도 돼요</p>
   </div>
 </div>
 
@@ -5042,6 +5068,7 @@ const Cloud = {
   recovery: false,     // 비밀번호 재설정 링크로 들어온 상태 (v0.13)
   resetBusy: false,    // 재설정 메일 요청 중복 방지 (v0.13)
   oauthBusy: false,     // Google 로그인 리디렉트 요청 중복 방지 (v0.14)
+  pendingAuthCallback: null,   // v0.33: WebView(앱) 준비 전에 도착한 앱 딥링크 인증 콜백 보관
   sessionSync: null     // 첫 로그인 세션 클라우드 병합 Promise (v0.29 튜토리얼 판단용)
 };
 
@@ -5277,9 +5304,130 @@ function submitAuth(){
   return true;
 }
 
-/* Google 소셜 로그인 (v0.14)
-   Supabase Auth 의 Google 제공자로 리디렉트한다. 돌아올 때는 detectSessionInUrl 이
-   해시의 토큰을 읽어 SIGNED_IN 이벤트 → handleCloudSession → 클라우드 병합으로 이어진다. */
+/* ── 독립 Android 앱 Google 로그인 복귀 (v0.33) ──────────────────────────
+   Android 앱(WebView)에서 Google 로그인을 누르면 WebView 안에서 Google 페이지로 이동하지 않는다.
+   ① supabase.auth.signInWithOAuth({ skipBrowserRedirect:true, redirectTo:'momenttimer://auth-callback' }) 로
+      authorize URL 만 받아 네이티브 브리지 startOAuth(url) → 시스템 브라우저(Custom Tabs)로 연다.
+   ② 로그인을 마치면 Supabase 가 momenttimer://auth-callback#access_token=… 로 리디렉트하고 Android 가
+      MainActivity(onNewIntent)로 앱을 다시 연다. MainActivity 는 토큰을 window.__momentAuthCallback(JSON)으로 넘긴다.
+   ③ 여기서 supabase.auth.setSession({ access_token, refresh_token }) (또는 exchangeCodeForSession) 로
+      앱 안(내장 index.html)의 세션을 만들고 클라우드 병합 → 평소처럼 앱 안에서 로그인 상태가 된다.
+   토큰은 주소창·로그·토스트에 남기지 않는다.
+   ?app_auth=1 브리지: 어떤 이유로든 외부 브라우저가 웹 사이트로 돌아오면(예: Supabase 가 redirectTo 를
+   Site URL 로 바꿔 보낸 경우) 웹 앱을 초기화하지 않고 곧바로 momenttimer://auth-callback 으로 넘긴다. */
+const ANDROID_AUTH_REDIRECT = 'momenttimer://auth-callback';
+function momentAuthBridge(){
+  try{
+    if(typeof window === 'undefined' || !window || !window.MomentAndroid) return null;
+    return (typeof window.MomentAndroid.startOAuth === 'function') ? window.MomentAndroid : null;
+  }catch(e){ return null; }
+}
+/* ?app_auth=1 로 돌아온 외부 브라우저 페이지에서 앱으로 넘길 딥링크를 만든다 — 없으면 '' */
+function appAuthBridgeDeepLink(){
+  try{
+    if(typeof location === 'undefined' || !location) return '';
+    const search = String(location.search || '');
+    if(!/(?:^\?|&)app_auth=1(?:&|$)/.test(search)) return '';
+    const hash = String(location.hash || '');
+    const q = search.replace(/^\?/, '').split('&').filter(function(kv){ return kv && !/^app_auth=/.test(kv); }).join('&');
+    const hashHasAuth = /(?:^#|&)(?:access_token|refresh_token|provider_token|expires_in|token_type|type|error|error_description)=/.test(hash);
+    const queryHasAuth = /(?:^|&)(?:code|error|error_description)=/.test(q);
+    if(!hashHasAuth && !queryHasAuth) return '';
+    let link = ANDROID_AUTH_REDIRECT;
+    if(q) link += '?' + q;
+    if(hash) link += (hash.charAt(0) === '#' ? hash : ('#' + hash));
+    return link;
+  }catch(e){ return ''; }
+}
+/* ?app_auth=1 안내 화면을 보여 주고 앱 딥링크로 자동 이동한다 — 만든 딥링크를 반환(없으면 '') */
+function showAppAuthBridge(){
+  const link = appAuthBridgeDeepLink();
+  if(!link) return '';
+  const box = $('appAuthBridge');
+  if(box){
+    const go = $('appBridgeGo');
+    if(go) go.setAttribute('href', link);
+    box.hidden = false;
+  }
+  // 주소창·히스토리에서 토큰을 먼저 지운다 — 자동 이동이 막혀도 버튼에는 링크가 남는다
+  try{
+    if(typeof history !== 'undefined' && history && history.replaceState && location){
+      history.replaceState(null, '', location.pathname + '?app_auth=1');
+    }
+  }catch(e){}
+  try{ document.title = '모멘트타이머 앱으로 돌아가는 중'; }catch(e){}
+  try{ location.href = link; }catch(e){}
+  return link;
+}
+function authCallbackErrorText(p){
+  const m = String((p && (p.error_description || p.error || p.message)) || '');
+  if(/access_denied|cancel|denied|consent/i.test(m)) return 'Google 로그인을 취소했어요 · 다시 시도해 주세요';
+  return m ? ('Google 로그인을 마치지 못했어요 · ' + m) : 'Google 로그인을 마치지 못했어요 · 다시 시도해 주세요';
+}
+/* Android MainActivity 가 딥링크(momenttimer://auth-callback)의 인증 파라미터를 넘겨주는 콜백 (v0.33) */
+function momentAuthCallback(raw){
+  let p = raw;
+  try{ if(typeof raw === 'string') p = JSON.parse(raw); }catch(e){ p = null; }
+  if(!p || typeof p !== 'object') return 'invalid';
+  try{
+    Cloud.oauthBusy = false;
+    const btn = $('googleBtn'); if(btn) btn.disabled = false;
+  }catch(e){}
+  const failWith = function(msg){
+    setAuthMsg('', '');
+    openAuthModal('signin');
+    setAuthMsg(msg, 'err');
+    return 'error';
+  };
+  if(p.error || (!(p.access_token && p.refresh_token) && !p.code)){
+    return failWith(authCallbackErrorText(p));
+  }
+  if(!Cloud.client){
+    Cloud.pendingAuthCallback = p;   // initCloud 가 클라이언트를 만든 뒤 다시 처리한다
+    return 'pending';
+  }
+  const finish = function(session){
+    if(!session || !session.user) throw new Error('로그인 응답에 세션이 없어요');
+    handleCloudSession(session, { greet: true });
+    if(p.type === 'recovery'){
+      closeAuthModal();
+      Cloud.recovery = true;
+      openResetModal();
+      toast('🔑 Google 계정으로 확인했어요 · 새 비밀번호를 정해 주세요');
+    }else{
+      closeAuthModal();
+      toast('☁️ Google 계정으로 로그인했어요');
+    }
+    return 'ok';
+  };
+  const fail = function(err){ return failWith(authCallbackErrorText({ message: cloudErrText(err) })); };
+  let chain;
+  try{
+    if(p.access_token && p.refresh_token){
+      chain = Cloud.client.auth.setSession({ access_token: String(p.access_token), refresh_token: String(p.refresh_token) });
+    }else{
+      chain = Cloud.client.auth.exchangeCodeForSession(String(p.code));
+    }
+  }catch(err){ return fail(err); }
+  if(chain && typeof chain.then === 'function'){
+    let out;
+    try{
+      out = chain.then(function(res){
+        if(res && res.error) throw res.error;
+        return finish(res && res.data && res.data.session);
+      });
+    }catch(err){ return fail(err); }
+    if(out && typeof out.catch === 'function') return out.catch(fail);
+    return out;
+  }
+  return fail('로그인 응답이 없어요');
+}
+try{ if(typeof window !== 'undefined' && window) window.__momentAuthCallback = momentAuthCallback; }catch(e){}
+
+/* Google 소셜 로그인 (v0.14 · v0.33 독립 앱 복귀)
+   웹: Supabase Auth 의 Google 제공자로 리디렉트한다. 돌아올 때는 detectSessionInUrl 이
+   해시의 토큰을 읽어 SIGNED_IN 이벤트 → handleCloudSession → 클라우드 병합으로 이어진다.
+   Android 앱: WebView 안에서 이동하지 않고 시스템 브라우저로 열어 딥링크로 앱에 돌아온다 (v0.33). */
 function startGoogleSignIn(){
   if(!Cloud.client){
     setAuthMsg('지금은 로그인 서버에 연결할 수 없어요 · 잠시 후 다시 시도해 주세요', 'err');
@@ -5290,9 +5438,15 @@ function startGoogleSignIn(){
   const btn = $('googleBtn');
   if(btn) btn.disabled = true;
   setAuthMsg('', '');
+  const bridge = momentAuthBridge();
   const options = { queryParams: { prompt: 'select_account' } };
-  const redirectTo = authRedirectUrl();
-  if(redirectTo) options.redirectTo = redirectTo;
+  if(bridge){
+    options.skipBrowserRedirect = true;       // v0.33: WebView 안에서 Google 페이지로 이동하지 않는다
+    options.redirectTo = ANDROID_AUTH_REDIRECT;   // 로그인 후 momenttimer://auth-callback 딥링크로 앱에 돌아온다
+  }else{
+    const redirectTo = authRedirectUrl();
+    if(redirectTo) options.redirectTo = redirectTo;
+  }
   const done = function(msg){
     Cloud.oauthBusy = false;
     if(btn) btn.disabled = false;
@@ -5303,6 +5457,15 @@ function startGoogleSignIn(){
     if(res && typeof res.then === 'function'){
       res.then(function(r){
         if(r && r.error) throw r.error;
+        if(bridge){
+          const url = r && r.data && r.data.url;
+          if(!url) throw new Error('로그인 주소를 만들지 못했어요');
+          const opened = bridge.startOAuth(url);
+          if(!opened) throw new Error('브라우저를 열 수 없어요 · 기본 브라우저가 있는지 확인해 주세요');
+          Cloud.oauthBusy = false;
+          if(btn) btn.disabled = false;
+          setAuthMsg('브라우저에서 Google 로그인을 마치면 자동으로 앱으로 돌아와요', 'ok');
+        }
       }).catch(function(err){ done(cloudErrText(err)); });
     }
   }catch(err){ done(cloudErrText(err)); }
@@ -5361,7 +5524,8 @@ function requestPasswordReset(){
     if(btn) btn.disabled = false;
     setAuthMsg(msg, cls || '');
   };
-  const redirectTo = authRedirectUrl();
+  // v0.33: Android 앱에서는 재설정 메일 링크도 앱 딥링크로 돌아온다
+  const redirectTo = momentAuthBridge() ? ANDROID_AUTH_REDIRECT : authRedirectUrl();
   const opts = redirectTo ? { redirectTo: redirectTo } : undefined;
   try{
     Cloud.client.auth.resetPasswordForEmail(email, opts).then(function(res){
@@ -5499,6 +5663,12 @@ function initCloud(){
       cloudAuthReady();   // 세션 복원을 마친 뒤에만 튜토리얼을 판단한다 (v0.29)
     }).catch(function(){ cloudAuthReady(); });
   }catch(e){ cloudAuthReady(); }
+  // v0.33: 앱 딥링크 인증 콜백이 클라이언트보다 먼저 도착했으면 여기서 처리한다
+  if(Cloud.pendingAuthCallback){
+    const pendingAuth = Cloud.pendingAuthCallback;
+    Cloud.pendingAuthCallback = null;
+    momentAuthCallback(pendingAuth);
+  }
   // 탭이 숨겨질 때 대기 중인 저장은 바로 보내고, 다시 보이면 다른 기기의 변경을 합친다
   document.addEventListener('visibilitychange', function(){
     if(document.hidden){
@@ -6307,7 +6477,10 @@ function init(){
   }
 }
 
-if(document.readyState === 'loading'){
+if(appAuthBridgeDeepLink()){
+  // v0.33: 외부 브라우저가 ?app_auth=1 로 돌아온 경우 — 웹 앱을 초기화하지 않고 앱으로 토큰을 넘긴다
+  showAppAuthBridge();
+}else if(document.readyState === 'loading'){
   document.addEventListener('DOMContentLoaded', init);
 }else{
   init();

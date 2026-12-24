@@ -20,6 +20,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- v0.33: Chrome Custom Tabs 서비스를 찾기 위해 필요 -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
     </queries>
 
     <application
@@ -39,6 +43,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- v0.33: 독립 앱 Google 로그인 복귀 딥링크 — 시스템 브라우저가 momenttimer://auth-callback 으로 돌아오면 앱이 다시 열린다 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="momenttimer" android:host="auth-callback" />
             </intent-filter>
         </activity>
 

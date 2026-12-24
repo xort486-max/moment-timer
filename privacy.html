@@ -66,7 +66,7 @@
   </header>
 
   <h1>개인정보처리방침</h1>
-  <p class="meta">시행일 2026-12-24 · 버전 v0.32 · 운영: 모멘트타이머(개인 운영자, 만 16세) · 문의 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a></p>
+  <p class="meta">시행일 2026-12-24 · 버전 v0.33 · 운영: 모멘트타이머(개인 운영자, 만 16세) · 문의 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a></p>
 
   <div class="card">
     <p class="lead">모멘트타이머는 <b>로그인하지 않으면 아무 정보도 서버로 보내지 않아요.</b> 로그인할 때만 아래 정보를 클라우드에 저장하고, 광고·추적·제3자 판매는 하지 않아요. Android 앱 잠금의 사용 기록은 <b>기기 안에서만</b> 현재 열린 앱을 확인하는 데 쓰이고 서버로 전송하거나 저장하지 않아요.</p>
@@ -92,6 +92,7 @@
         <tr><th>삭제·탈퇴</th><td>계정 모드의 <b>‘모든 기록 삭제’</b>로 클라우드와 이 기기의 공부 기록·설정을 함께 지울 수 있어요. <b>로그아웃</b>은 클라우드 접근만 끊어요. 계정 자체의 탈퇴는 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>으로 로그인 이메일과 함께 요청해 주세요.</td></tr>
       </tbody>
     </table>
+    <p>Android 앱에서 Google 로그인을 하면 시스템 브라우저에서 로그인한 뒤 앱 딥링크(<code>momenttimer://auth-callback</code>)로만 돌아와요. 로그인 토큰은 앱 안의 세션을 만드는 데만 쓰고 주소창·기록·서버에 따로 남기지 않아요.</p>
     <p>로그아웃하면 클라우드 접근이 끊기고, 이 기기에 남은 기록은 그대로 남아요(기기의 기록은 기록 목록의 × 또는 브라우저 사이트 데이터 삭제로 지울 수 있어요).</p>
   </div>
 
@@ -138,13 +139,13 @@
     <h3>Overview</h3>
     <p>Moment Timer (“the app”) is a free study timer operated by an individual operator (aged 16). If you do not sign in, <b>no data leaves your device</b>: records, settings, timer state and the “tutorial seen” flag stay in your browser’s <code>localStorage</code>. We show no ads, use no tracking or analytics scripts, set no cookies, and never sell or share data with third parties.</p>
     <h3>When you sign in</h3>
-    <p>We use Supabase (Seoul region, free plan) to sync across devices: email address, password (stored only in Supabase Auth, hashed; the app cannot read it), Google sign-in email/name/profile photo URL, optional nickname, study records (date, time, duration, subject, short memo) and settings (theme, goals, custom subjects, sound, tutorial completion). Data is isolated per account with Row Level Security. You can delete cloud and local records with “Delete all records” in the account modal, or log out to stop cloud access. For account deletion, email <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>.</p>
+    <p>We use Supabase (Seoul region, free plan) to sync across devices: email address, password (stored only in Supabase Auth, hashed; the app cannot read it), Google sign-in email/name/profile photo URL, optional nickname, study records (date, time, duration, subject, short memo) and settings (theme, goals, custom subjects, sound, tutorial completion). Data is isolated per account with Row Level Security. You can delete cloud and local records with “Delete all records” in the account modal, or log out to stop cloud access. For account deletion, email <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>. In the Android app, Google sign-in opens the system browser and returns only through the app deep link <code>momenttimer://auth-callback</code>; the returned tokens are used solely to create the session inside the app and are not kept in the address bar, history or any server.</p>
     <h3>Android app lock (focus mode)</h3>
     <p>The Android app includes an app lock that runs automatically whenever a focus timer is running and you have chosen at least one app to lock (there is no on/off toggle; both permissions below must be granted). Locking releases immediately while the timer is paused (and while finished, reset or switched to a break), and locks again immediately when the timer is started or resumed. On first launch the app asks for the two permissions below if they are off. <b>Usage access (<code>UsageStatsManager</code>, PACKAGE_USAGE_STATS)</b> is used only on-device to check which app is currently in the foreground. <b>Usage data is never sent to or stored on any server.</b> <b>Display over other apps (<code>SYSTEM_ALERT_WINDOW</code>)</b> is used only to show a reminder screen with the remaining time and a “Back to Moment Timer” button (no emergency unlock button). The list of apps you choose to lock is stored only on the device and is not synced. Phone, SMS, Settings, Moment Timer itself, emergency dialing (112/119) and System UI can never be blocked.</p>
     <h3>Visitor counter & external requests</h3>
     <p>The footer visitor count uses an anonymous, cookie-free public counter (<code>abacus.jasoncameron.dev</code>). The only external script is the Supabase JS v2 CDN script (pinned version, SRI). All images and sounds are generated locally in code.</p>
     <h3>Contact</h3>
-    <p><a href="mailto:xort486@gmail.com">xort486@gmail.com</a> · Effective date: 2026-12-24 · Version v0.32</p>
+    <p><a href="mailto:xort486@gmail.com">xort486@gmail.com</a> · Effective date: 2026-12-24 · Version v0.33</p>
   </details>
 
   <footer>

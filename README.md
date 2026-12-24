@@ -50,6 +50,7 @@
 | 🔒 **앱 잠금 — 집중 중 다른 앱 차단 (v0.29 · v0.31 · v0.32 · Android 앱 전용)** | Android 앱(`.apk`)에서만 보이는 **🔒 앱 잠금** 패널. 별도 토글 없이, 잠글 앱을 1개 이상 고르고 두 권한이 허용된 상태에서 집중 타이머가 실행 중이면 자동으로 동작하고, 타이머를 **일시정지하면 그동안 즉시 풀리고 다시 시작·재개하면 즉시 잠겨요**. 종료·초기화·휴식 전환 시에도 **즉시 해제**됩니다. 사용 정보 접근 권한(`UsageStatsManager`)으로 지금 열린 앱을 확인해 **잠글 앱 고르기**에서 사용자가 직접 고른 앱만 `SYSTEM_ALERT_WINDOW` 오버레이(남은 시간 + **모멘트타이머로 돌아가기** 버튼만)로 가려요. 기본 선택은 비어 있고, **전화·문자·설정·모멘트타이머·긴급전화(112·119)·시스템 UI**는 목록에 없고 절대 차단되지 않아요. 앱을 처음 열 때 두 권한 중 꺼진 것이 있으면 **바로 권한 안내 다이얼로그**가 떠서 각 설정 화면으로 이동하고, 설정에서 돌아오면 상태를 즉시 갱신해요. 사용 기록 데이터는 **기기 안에서만** 쓰고 서버로 전송·저장하지 않아요. 웹/PWA에서는 표시되지 않아요 |
 | ⚡ **앱 잠금 즉시 반응 · 첫 실행 권한 안내 (v0.31 · Android 앱 전용)** | 앱을 처음 열었을 때 **사용 정보 접근·다른 앱 위에 표시** 권한 중 꺼진 것이 있으면 네이티브 안내 창으로 **‘사용 정보 접근 설정 열기’ / ‘다른 앱 위에 표시 설정 열기’ / ‘나중에’**를 바로 띄워요(설정에서 돌아오면 아직 남은 권한을 다시 확인, 두 권한이 모두 허용되면 더 이상 뜨지 않음 · ‘나중에’는 그 실행 세션에서만 다시 안 띄움). 오버레이의 **강제 해제 버튼을 없애고**, 타이머 **일시정지 → 즉시 잠금 해제(오버레이 즉시 제거), 다시 시작 → 즉시 잠금**으로 바꿨어요. 서비스는 시작·재개 신호를 받자마자 대기 없이 1회 확인하고 400ms 간격으로 가볍게 감지합니다 |
 | 🔓 **앱 잠금 토글 제거 · 시작 시 자동 잠금 (v0.32 · Android 앱 전용)** | 앱 잠금 온/오프 토글을 완전히 없앴습니다. **잠글 앱을 1개 이상 고르고 두 권한을 허용**하면 집중 타이머 **시작·재개 시 자동으로 잠기고**, 일시정지·종료·초기화·휴식 전환 시 즉시 풀려요. 권한이 있고 잠글 앱이 0개면 에러 없이 정상 시작하고 한 번만 가볍게 안내해요. 패널에는 안내 문구 · 권한 버튼 2개 · 잠글 앱 고르기(선택한 앱 N개) · 안전 화이트리스트/기기 내 전용 안내만 남겼어요 |
+| 🔐 **독립 앱 Google 로그인 복귀 (v0.33 · Android 앱 전용)** | Android 앱에서 **Google로 계속하기**를 누르면 WebView 안에서 웹 사이트로 빠지지 않고, 시스템 브라우저(Custom Tabs)에서 Google 로그인을 마친 뒤 앱 딥링크(`momenttimer://auth-callback`)로 **독립 앱 안으로 돌아와** 로그인돼요. Supabase Allowed Redirect URLs에 딥링크를 등록했고, 혹시 브라우저가 `?app_auth=1` 웹 페이지로 돌아오면 곧바로 앱으로 넘기는 브리지 화면이 받아요. WebView는 내장 `assets/www/index.html`만 유지하고 웹 사이트ㆍGoogle 페이지로 이동하지 않아요 |
 | 🗂️ **앱 잠금 카테고리별 선택 (v0.30 · Android 앱 전용)** | **잠글 앱 고르기** 창에 가로 스크롤 카테고리 탭 **전체 · SNS·메신저 · 영상·미디어 · 게임 · 웹·쇼핑 · 기타**를 추가했습니다. 각 탭에 `선택/전체` 수가 보이고(예: `SNS·메신저 1/2`), 검색어와 카테고리 탭이 함께 필터로 동작합니다. **전체 모두 잠그기 / 이 카테고리 모두 잠그기 / 검색 결과 모두 잠그기**와 **모두 해제** 버튼으로 현재 목록을 한 번에 선택·해제할 수 있어요. Android `ApplicationInfo.category`(게임·오디오·비디오·소셜)를 먼저 쓰고 정의되지 않은 앱은 패키지명·앱 이름 키워드로 분류하며, 전화·문자·설정·모멘트타이머·긴급전화(112·119)·시스템 UI는 어느 탭에도 나오지 않고 '전체 선택'에도 절대 포함되지 않아요 |
 | 📄 **개인정보처리방침 페이지 (v0.29)** | 푸터의 **개인정보처리방침** 링크로 여는 [`privacy.html`](https://xort486-max.github.io/moment-timer/privacy.html) — 게스트는 브라우저 저장소만, 로그인 시 Supabase 이메일·학습 기록 동기화, 광고·제3자 판매 없음, 만 16세 운영·문의 이메일, Android 앱 잠금 권한의 사용 기록 기기 한정 처리까지 한국어 본문 + 영어 요약으로 정리 |
 | 🧘 **집중 모드(미니멀 뷰)** | 헤더의 `🧘 집중 모드` 버튼 또는 `F` — 테마·모드·과목·메모·오늘 패널을 접고 **배경 애니메이션 · 큰 타이머 · 사운드 컨트롤**만 남김. 한 번 더 누르면(또는 `F`) 원래 화면으로 |
@@ -132,7 +133,7 @@
 - 정적 HTML 1개(`index.html`) + CSS + 순수 JavaScript. **빌드 0.** 로그인·클라우드 동기화만 Supabase JS v2 CDN + Supabase(무료 플랜, 서울 리전)를 씁니다.
 - 배경·카드 그래픽: Canvas 2D · 사운드: Web Audio API 합성 · 저장: localStorage (+ 로그인 시 Supabase `user_state` 테이블, RLS) · 인증: Supabase Auth 이메일+비밀번호 · Google OAuth(Google Cloud OAuth 2.0 웹 클라이언트)
 - 호스팅: GitHub Pages (무료) · HTTPS 기본
-- Android 앱: Kotlin WebView + `WebViewAssetLoader`(앱 파일 내장 오프라인) + JS 브리지 `window.MomentAndroid` — `UsageStatsManager` 포그라운드 감지 + `SYSTEM_ALERT_WINDOW` 오버레이 잠금 서비스, GitHub Actions에서 Gradle 8.9 · JDK 17 · Android SDK 34로 서명된 `.apk` 빌드(무료)
+- Android 앱: Kotlin WebView + `WebViewAssetLoader`(앱 파일 내장 오프라인) + JS 브리지 `window.MomentAndroid` — `UsageStatsManager` 포그라운드 감지 + `SYSTEM_ALERT_WINDOW` 오버레이 잠금 서비스 · Google 로그인은 시스템 브라우저(Custom Tabs) + 딥링크 `momenttimer://auth-callback` 복귀(v0.33), GitHub Actions에서 Gradle 8.9 · JDK 17 · Android SDK 34로 서명된 `.apk` 빌드(무료)
 - 파일 구성
 
 ```
@@ -142,7 +143,7 @@ og-image.png          링크 미리보기용 1200×630 이미지
 apple-touch-icon.png  아이폰 홈 화면 아이콘 180×180
 icon-192.png / icon-512.png  PWA 아이콘
 manifest.webmanifest  PWA 매니페스트 (standalone)
-sw.js                 서비스워커 (오프라인 캐시 · 새 버전 알약 · v0.32)
+sw.js                 서비스워커 (오프라인 캐시 · 새 버전 알약 · v0.33)
 android/              Android WebView 앱 (Kotlin · 앱 잠금 · Gradle, GitHub Actions가 .apk 빌드)
 .github/workflows/    GitHub Actions — Android APK 빌드 워크플로
 screenshots/          README 스크린샷
