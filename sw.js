@@ -1,4 +1,4 @@
-/* 모멘트타이머 서비스워커 (v0.28) — 가벼운 오프라인 캐시
+/* 모멘트타이머 서비스워커 (v0.29) — 가벼운 오프라인 캐시
  *
  * 전략
  * - 페이지 이동(HTML): 네트워크 우선. 온라인이면 항상 최신 index.html을 받고,
@@ -10,7 +10,7 @@
  * - 그 밖의 요청은 가로채지 않는다: 다른 출처(방문자 수 API · Supabase JS CDN · Supabase API)와
  *   GET 이 아닌 요청은 브라우저가 평소처럼 처리한다. ?preview=1 같은 쿼리도 그대로 전달한다.
  */
-const VERSION = 'v0.28';
+const VERSION = 'v0.29';
 const CACHE_NAME = 'moment-timer-' + VERSION;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const STATIC_PATHS = [
@@ -19,6 +19,7 @@ const STATIC_PATHS = [
   './icon-512.png',
   './apple-touch-icon.png',
   './og-image.png',
+  './privacy.html',
 ];
 
 self.addEventListener('install', (event) => {

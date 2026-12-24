@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a12">
+<title>개인정보처리방침 · 모멘트타이머</title>
+<meta name="description" content="모멘트타이머 개인정보처리방침 — 게스트는 브라우저 저장소만 사용, 로그인 시 이메일과 학습 기록 동기화, 외부 광고·제3자 판매 없음, Android 앱 잠금의 사용 기록은 기기 안에서만 사용.">
+<link rel="canonical" href="https://xort486-max.github.io/moment-timer/privacy.html">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232b1144'/%3E%3Cstop offset='1' stop-color='%2311061c'/%3E%3C/linearGradient%3E%3ClinearGradient id='ring' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e6b8ff'/%3E%3Cstop offset='1' stop-color='%238fb8ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23bg)'/%3E%3Ccircle cx='32' cy='32' r='17.5' fill='none' stroke='url(%23ring)' stroke-width='4.5'/%3E%3Cpath d='M32 21.5V33l8 5.2' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='2.6' fill='%23ffffff'/%3E%3C/svg%3E">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    background:radial-gradient(120% 80% at 50% 0%,#231138 0%,#120b1d 45%,#0a0a12 100%);color:#f3f0f8;
+    line-height:1.7;-webkit-font-smoothing:antialiased;min-height:100vh}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 64px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+  .logo{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;
+    background:linear-gradient(160deg,#2b1144,#160a26);border:1px solid rgba(255,255,255,.14)}
+  .brand b{font-size:16px;font-weight:750}
+  .brand span{display:block;font-size:9px;letter-spacing:.16em;color:rgba(243,240,248,.45);text-transform:uppercase}
+  .back{font-size:12.5px;color:#bcd4ff;text-decoration:none;border:1px solid rgba(143,184,255,.32);border-radius:99px;padding:8px 12px;white-space:nowrap}
+  .back:hover{background:rgba(143,184,255,.14)}
+  h1{font-size:26px;line-height:1.3;margin:6px 0 6px;letter-spacing:-.01em}
+  .meta{font-size:12px;color:rgba(243,240,248,.55);margin:0 0 22px}
+  .card{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);border-radius:18px;padding:20px 18px;margin:0 0 16px}
+  h2{font-size:16px;margin:22px 0 8px;color:#e6b8ff}
+  .card h2:first-child{margin-top:0}
+  h3{font-size:13.5px;margin:16px 0 4px;color:#bcd4ff}
+  p{margin:6px 0;font-size:13.5px;color:rgba(243,240,248,.86)}
+  ul{margin:6px 0;padding-left:20px;font-size:13.5px;color:rgba(243,240,248,.86)}
+  li{margin:4px 0}
+  .lead{font-size:14.5px;color:#fff}
+  .tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:3px 8px;border-radius:99px;
+    background:rgba(201,139,255,.16);border:1px solid rgba(201,139,255,.34);color:#e6b8ff;vertical-align:middle}
+  .tag.green{background:rgba(138,224,192,.13);border-color:rgba(138,224,192,.32);color:#8ae0c0}
+  .tag.blue{background:rgba(143,184,255,.14);border-color:rgba(143,184,255,.34);color:#bcd4ff}
+  a{color:#bcd4ff}
+  code{font-size:12px;background:rgba(255,255,255,.08);border-radius:6px;padding:1px 5px}
+  .table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}
+  .table th,.table td{border-bottom:1px solid rgba(255,255,255,.09);padding:8px 6px;text-align:left;vertical-align:top}
+  .table th{color:rgba(243,240,248,.55);font-weight:650;white-space:nowrap}
+  details.en{margin-top:8px;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.035)}
+  details.en summary{cursor:pointer;font-weight:700;font-size:13.5px;color:#bcd4ff}
+  details.en h3{color:#e6b8ff;font-size:12.5px;margin:14px 0 4px}
+  details.en p,details.en li{font-size:12.5px;color:rgba(243,240,248,.8)}
+  footer{font-size:11.5px;color:rgba(243,240,248,.45);text-align:center;margin-top:26px;line-height:1.7}
+  @media (max-width:480px){
+    .wrap{padding:20px 14px 48px}
+    h1{font-size:22px}
+    .card{padding:16px 14px;border-radius:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./">
+      <span class="logo" aria-hidden="true">🎧</span>
+      <span><b>모멘트타이머</b><span>moment timer</span></span>
+    </a>
+    <a class="back" href="./">← 앱으로 돌아가기</a>
+  </header>
+
+  <h1>개인정보처리방침</h1>
+  <p class="meta">시행일 2026-12-24 · 버전 v0.29 · 운영: 모멘트타이머(개인 운영자, 만 16세) · 문의 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a></p>
+
+  <div class="card">
+    <p class="lead">모멘트타이머는 <b>로그인하지 않으면 아무 정보도 서버로 보내지 않아요.</b> 로그인할 때만 아래 정보를 클라우드에 저장하고, 광고·추적·제3자 판매는 하지 않아요. Android 앱 잠금의 사용 기록은 <b>기기 안에서만</b> 현재 열린 앱을 확인하는 데 쓰이고 서버로 전송하거나 저장하지 않아요.</p>
+  </div>
+
+  <div class="card">
+    <h2>1. 게스트(비로그인) 상태 <span class="tag green">서버 전송 없음</span></h2>
+    <ul>
+      <li><b>기기 안의 브라우저 저장소(<code>localStorage</code>)만</b> 사용해요 — 공부 기록(날짜·시각·공부 시간·과목·한 줄 메모), 설정(테마·목표·커스텀 과목·소리 등), 진행 중인 타이머 상태, 첫 방문 사용법을 봤는지 여부.</li>
+      <li>기록·인증 카드 이미지·소리는 브라우저 안에서만 만들어지고 <b>어디로도 전송되지 않아요.</b></li>
+      <li>브라우저 사이트 데이터를 지우면 게스트 기록도 함께 지워져요. 그 전에 앱의 <b>내보내기(JSON)</b>로 백업할 수 있어요.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>2. 로그인 상태 <span class="tag blue">Supabase 동기화</span></h2>
+    <p>이메일·비밀번호 로그인 또는 Google 로그인을 하면 기기 간에 같은 계정의 기록을 이어 쓰기 위해 아래 정보만 저장해요.</p>
+    <table class="table">
+      <tbody>
+        <tr><th>수집 항목</th><td>이메일 주소 · 비밀번호(이메일 로그인 시 Supabase 인증에만 암호화 보관, 모멘트타이머는 읽을 수 없음) · Google 로그인 시 Google 계정의 이메일·이름·프로필 사진 주소 · 닉네임(선택) · 공부 기록(날짜·시각·공부 시간·과목·한 줄 메모) · 설정(테마·목표 시간·커스텀 과목·소리 설정·튜토리얼 완료 여부 등)</td></tr>
+        <tr><th>이용 목적</th><td>계정 식별과 기기 간 기록·설정 동기화 하나뿐이에요. 광고·판매·분석 추적에 쓰지 않아요.</td></tr>
+        <tr><th>보관·처리</th><td>Supabase(서울 리전, 무료 플랜)에 계정별로 분리 저장되고, 행 수준 보안(RLS)으로 본인 계정만 읽고 쓸 수 있게 잠겨 있어요. Google로 로그인할 때 요청하는 권한은 <code>openid</code>, <code>email</code>, <code>profile</code> 뿐이에요.</td></tr>
+        <tr><th>삭제·탈퇴</th><td>계정 모드의 <b>‘모든 기록 삭제’</b>로 클라우드와 이 기기의 공부 기록·설정을 함께 지울 수 있어요. <b>로그아웃</b>은 클라우드 접근만 끊어요. 계정 자체의 탈퇴는 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>으로 로그인 이메일과 함께 요청해 주세요.</td></tr>
+      </tbody>
+    </table>
+    <p>로그아웃하면 클라우드 접근이 끊기고, 이 기기에 남은 기록은 그대로 남아요(기기의 기록은 기록 목록의 × 또는 브라우저 사이트 데이터 삭제로 지울 수 있어요).</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Android 앱 잠금(집중 모드) <span class="tag">기기 안에서만</span></h2>
+    <p>Android 앱에서만 제공하는 <b>앱 잠금</b>은 집중 타이머가 실행 중이고 사용자가 앱 잠금을 켠 동안에만 동작해요. 타이머를 일시정지·종료·초기화하거나 휴식으로 바꾸면 즉시 풀려요.</p>
+    <ul>
+      <li><b>사용 정보 접근 권한(<code>UsageStatsManager</code>, PACKAGE_USAGE_STATS)</b> — 지금 화면에 열린 앱이 사용자가 고른 ‘잠글 앱’인지 확인하는 데만 써요. <b>사용 기록 데이터(어떤 앱을 얼마나 오래 썼는지)는 기기 안에서만 쓰고 서버로 전송하거나 저장하지 않아요.</b> 모멘트타이머는 사용 기록을 따로 보관하는 목록을 만들지 않아요.</li>
+      <li><b>다른 앱 위에 표시 권한(<code>SYSTEM_ALERT_WINDOW</code>)</b> — 잠근 앱을 열었을 때 남은 시간과 ‘모멘트타이머로 돌아가기’ 버튼이 있는 안내 화면을 띄우는 데만 써요.</li>
+      <li><b>알림·포그라운드 서비스 권한</b> — 잠금이 켜져 있는 동안 상태 알림을 띄우고 잠금을 유지하는 데만 써요.</li>
+      <li><b>잠글 앱 목록·켜짐 여부</b>는 기기 안 설정에만 저장하고 <b>클라우드로 동기화하지 않아요.</b></li>
+      <li><b>차단할 수 없는 앱:</b> 전화(통화 앱) · 문자 · 설정 · 모멘트타이머 자신 · 긴급전화(112·119) · 시스템 UI. 이 앱들은 목록에 나오지 않으며 잠그려 해도 무시돼요.</li>
+      <li>언제든 오버레이 화면의 <b>‘잠금 강제 끄기(비상 해제)’</b> 또는 앱 안의 앱 잠금 토글로 잠금을 끌 수 있어요.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>4. 하지 않는 것</h2>
+    <ul>
+      <li>외부 광고·광고 네트워크·행동 분석 추적 스크립트·쿠키를 쓰지 않아요.</li>
+      <li>수집한 정보를 제3자에게 판매·대여·제공하지 않아요.</li>
+      <li>위치·연락처·사진·카메라·마이크에 접근하지 않아요.</li>
+      <li>백업 파일(JSON·CSV)과 인증 카드 이미지는 사용자가 누를 때 그 자리에서 만들어져 이 기기로만 내려받아져요.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>5. 방문자 수 · 외부 요청</h2>
+    <ul>
+      <li>푸터의 <b>방문자 수</b>만 쿠키·개인정보 없이 무가입 공개 카운터(<code>abacus.jasoncameron.dev</code>)에 익명으로 숫자를 +1/조회해요. 자동화·확인 방문(<code>?preview=1</code>·<code>?no_track=1</code>)은 세지 않아요.</li>
+      <li>로그인 기능을 위한 Supabase JS v2 CDN 스크립트(버전 고정·SRI 무결성) 외에는 외부에서 불러오는 이미지·음원·폰트·스크립트가 없어요. 이미지·소리는 전부 기기에서 코드로 그리거나 합성해요.</li>
+      <li>서비스워커는 앱 파일을 이 브라우저의 캐시에 복사해 오프라인에서도 열 수 있게 할 뿐, 새로 수집하거나 밖으로 보내는 정보는 없어요.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>6. 운영자 · 문의</h2>
+    <p>모멘트타이머는 만 16세 개인 운영자가 무료로 운영하는 서비스예요. 유료 결제·광고 수익이 없으며, 보호자 확인이 필요한 비용 지출이나 수익 정산은 하지 않아요.</p>
+    <p>개인정보 열람·정정·삭제·계정 탈퇴나 궁금한 점은 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>으로 보내 주세요. 이 방침이 바뀌면 이 페이지에 시행일·버전과 함께 공개해요.</p>
+  </div>
+
+  <details class="en" lang="en">
+    <summary>English Summary (unofficial translation)</summary>
+    <h3>Overview</h3>
+    <p>Moment Timer (“the app”) is a free study timer operated by an individual operator (aged 16). If you do not sign in, <b>no data leaves your device</b>: records, settings, timer state and the “tutorial seen” flag stay in your browser’s <code>localStorage</code>. We show no ads, use no tracking or analytics scripts, set no cookies, and never sell or share data with third parties.</p>
+    <h3>When you sign in</h3>
+    <p>We use Supabase (Seoul region, free plan) to sync across devices: email address, password (stored only in Supabase Auth, hashed; the app cannot read it), Google sign-in email/name/profile photo URL, optional nickname, study records (date, time, duration, subject, short memo) and settings (theme, goals, custom subjects, sound, tutorial completion). Data is isolated per account with Row Level Security. You can delete cloud and local records with “Delete all records” in the account modal, or log out to stop cloud access. For account deletion, email <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>.</p>
+    <h3>Android app lock (focus mode)</h3>
+    <p>The Android app includes an optional app lock that runs only while a focus timer is running and the toggle is on, and stops immediately when the timer is paused, finished, reset or switched to a break. <b>Usage access (<code>UsageStatsManager</code>, PACKAGE_USAGE_STATS)</b> is used only on-device to check which app is currently in the foreground. <b>Usage data is never sent to or stored on any server.</b> <b>Display over other apps (<code>SYSTEM_ALERT_WINDOW</code>)</b> is used only to show a reminder screen with the remaining time, a “Back to Moment Timer” button, and an emergency “Force unlock” button. The list of apps you choose to lock is stored only on the device and is not synced. Phone, SMS, Settings, Moment Timer itself, emergency dialing (112/119) and System UI can never be blocked.</p>
+    <h3>Visitor counter & external requests</h3>
+    <p>The footer visitor count uses an anonymous, cookie-free public counter (<code>abacus.jasoncameron.dev</code>). The only external script is the Supabase JS v2 CDN script (pinned version, SRI). All images and sounds are generated locally in code.</p>
+    <h3>Contact</h3>
+    <p><a href="mailto:xort486@gmail.com">xort486@gmail.com</a> · Effective date: 2026-12-24 · Version v0.29</p>
+  </details>
+
+  <footer>
+    <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
+    <a href="./">앱으로 돌아가기</a> · 문의 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
+  </footer>
+</div>
+</body>
+</html>

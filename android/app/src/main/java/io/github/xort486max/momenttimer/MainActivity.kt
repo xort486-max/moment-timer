@@ -1,0 +1,204 @@
+package io.github.xort486max.momenttimer
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.webkit.WebViewAssetLoader
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * 모멘트타이머 Android 앱 (v0.29)
+ * - 저장소의 index.html·privacy.html 등을 assets/www 에 내장해 WebViewAssetLoader
+ *   (https://appassets.androidplatform.net/assets/www/) 로 연다 → 웹 버전과 같은 출처·localStorage·서비스워커.
+ * - 웹 앱에는 window.MomentAndroid 브리지만 더한다:
+ *   checkPermissions / openUsageAccessSettings / openOverlaySettings / getLaunchableApps /
+ *   updateLock / consumeEmergencyOff
+ * - 앱 잠금은 AppLockService(UsageStatsManager + SYSTEM_ALERT_WINDOW 오버레이)가 담당한다.
+ */
+class MainActivity : Activity() {
+
+    private lateinit var webView: WebView
+    private lateinit var assetLoader: WebViewAssetLoader
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        webView = WebView(this)
+        webView.setBackgroundColor(0xFF0A0A12.toInt())
+        val s = webView.settings
+        s.javaScriptEnabled = true
+        s.domStorageEnabled = true
+        s.databaseEnabled = true
+        s.allowFileAccess = false
+        s.allowContentAccess = false
+        s.setSupportZoom(false)
+        s.builtInZoomControls = false
+        s.displayZoomControls = false
+        s.mediaPlaybackRequiresUserGesture = true
+        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.29"
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                return assetLoader.shouldInterceptRequest(request.url)
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url
+                val host = url.host ?: ""
+                if (host == "appassets.androidplatform.net") return false
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, url))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this@MainActivity, "열 수 없는 링크예요", Toast.LENGTH_SHORT).show()
+                }
+                return true
+            }
+        }
+
+        webView.addJavascriptInterface(MomentBridge(this), "MomentAndroid")
+        setContentView(webView)
+        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    override fun onDestroy() {
+        if (::webView.isInitialized) {
+            webView.destroy()
+        }
+        super.onDestroy()
+    }
+
+    inner class MomentBridge(private val activity: MainActivity) {
+
+        @JavascriptInterface
+        fun isSupported(): Boolean = true
+
+        /** {"usage": 사용 정보 접근 권한, "overlay": 다른 앱 위에 표시 권한} */
+        @JavascriptInterface
+        fun checkPermissions(): String {
+            val o = JSONObject()
+            o.put("usage", AppLockStore.hasUsagePermission(activity))
+            o.put("overlay", Settings.canDrawOverlays(activity))
+            return o.toString()
+        }
+
+        @JavascriptInterface
+        fun openUsageAccessSettings() {
+            try {
+                activity.startActivity(
+                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (_: Exception) {
+                try {
+                    activity.startActivity(
+                        Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openOverlaySettings() {
+            try {
+                val i = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + activity.packageName)
+                )
+                activity.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+                try {
+                    activity.startActivity(
+                        Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        /** 잠글 앱 후보: 홈 화면 런처에 나타나는 앱 중 화이트리스트(전화·문자·설정·자신·긴급)를 뺀 목록 */
+        @JavascriptInterface
+        fun getLaunchableApps(): String {
+            val arr = JSONArray()
+            try {
+                val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+                val pm = activity.packageManager
+                val resolved = pm.queryIntentActivities(intent, 0)
+                val seen = HashSet<String>()
+                val items = ArrayList<Pair<String, String>>()
+                for (ri in resolved) {
+                    val pkg = ri.activityInfo?.packageName ?: continue
+                    if (seen.contains(pkg)) continue
+                    if (AppLockStore.isWhitelisted(activity, pkg)) continue
+                    val label = try {
+                        ri.loadLabel(pm).toString()
+                    } catch (_: Exception) {
+                        pkg
+                    }
+                    seen.add(pkg)
+                    items.add(Pair(pkg, label))
+                }
+                items.sortBy { it.second.lowercase() }
+                for (item in items) {
+                    val o = JSONObject()
+                    o.put("pkg", item.first)
+                    o.put("label", item.second)
+                    arr.put(o)
+                }
+            } catch (_: Exception) {
+            }
+            return arr.toString()
+        }
+
+        /**
+         * JS의 renderClock → appLockSync 가 상태 변화 때만 호출한다.
+         * active=true 이면 잠금 시작(또는 갱신), false 이면 즉시 해제.
+         * endsAtMs: 카운트다운 종료 시각(epoch ms), 자유 스톱워치는 0.
+         */
+        @JavascriptInterface
+        fun updateLock(active: Boolean, endsAtMs: Long, blockedCsv: String) {
+            val requested = blockedCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            val blocked = AppLockStore.filterBlocked(activity, requested)
+            val canRun = active && blocked.isNotEmpty() &&
+                AppLockStore.hasUsagePermission(activity) &&
+                Settings.canDrawOverlays(activity) &&
+                !AppLockStore.isEmergencyOff(activity)
+            AppLockStore.save(
+                activity,
+                canRun,
+                if (canRun) endsAtMs else 0L,
+                if (canRun) blocked else emptyList()
+            )
+            AppLockService.sync(activity, canRun)
+        }
+
+        /** 오버레이에서 '잠금 강제 끄기(비상 해제)'를 눌렀는지 한 번만 읽는다 */
+        @JavascriptInterface
+        fun consumeEmergencyOff(): Boolean {
+            return AppLockStore.consumeEmergencyOff(activity)
+        }
+    }
+}

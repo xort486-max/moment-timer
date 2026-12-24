@@ -689,6 +689,53 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     text-underline-offset:2px;text-decoration-color:rgba(243,240,248,.28)}
   footer .linkbtn2:hover{color:rgba(243,240,248,.62)}
   body.light footer .linkbtn2{text-decoration-color:rgba(43,42,51,.3)}
+
+  /* ══ 첫 방문 사용법 튜토리얼 (v0.29) ══ */
+  .dlg.tut{width:min(440px,100%);padding:20px 20px 16px;text-align:center}
+  .dlg.tut .tuttop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 28px 8px 0}
+  .dlg.tut .tutstep{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--dim2);font-variant-numeric:tabular-nums}
+  .dlg.tut .tutdots{display:flex;gap:5px}
+  .dlg.tut .tutdots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.18);transition:width .2s,background .2s}
+  .dlg.tut .tutdots i.on{width:20px;background:var(--accent)}
+  body.light .dlg.tut .tutdots i{background:rgba(43,42,51,.16)}
+  body.light .dlg.tut .tutdots i.on{background:var(--accent)}
+  .dlg.tut .tuticon{width:62px;height:62px;margin:6px auto 10px;border-radius:20px;display:flex;align-items:center;justify-content:center;
+    font-size:30px;line-height:1;background:radial-gradient(circle at 30% 25%,rgba(201,139,255,.30),rgba(143,184,255,.10) 70%);
+    border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(0,0,0,.32)}
+  body.light .dlg.tut .tuticon{background:radial-gradient(circle at 30% 25%,rgba(194,118,74,.20),rgba(143,184,255,.14) 70%);border-color:rgba(43,42,51,.12);box-shadow:0 10px 24px rgba(74,60,44,.14)}
+  .dlg.tut h2{font-size:18px;font-weight:750;margin:0 0 6px}
+  .dlg.tut .tuttext{font-size:13px;line-height:1.62;color:var(--dim);margin:0 0 10px;text-align:left}
+  .dlg.tut .tuttips{list-style:none;margin:0 0 14px;padding:10px 12px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left}
+  .dlg.tut .tuttips li{position:relative;padding-left:15px;font-size:12px;line-height:1.55;color:var(--dim);margin:4px 0}
+  .dlg.tut .tuttips li::before{content:'•';position:absolute;left:2px;top:0;color:var(--accent);font-weight:800}
+  body.light .dlg.tut .tuttips{background:rgba(255,255,255,.68);border-color:rgba(43,42,51,.12)}
+  .dlg.tut .tutnav{display:flex;align-items:center;gap:6px}
+  .dlg.tut .tutnav .btn{padding:11px 12px;font-size:12.5px;border-radius:12px;flex:0 0 auto}
+  .dlg.tut .tutnav .btn.primary{flex:1;min-width:92px}
+  .dlg.tut .tutnav .tutspacer{flex:1}
+  @media (max-width:380px){ .dlg.tut{padding:18px 14px 14px} .dlg.tut h2{font-size:16.5px} }
+
+  /* ══ 앱 잠금 (Android 앱 전용, v0.29) ══ */
+  .panel .alonly{font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--dim2);margin-left:4px}
+  .alrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+  .aldesc{font-size:11.5px;color:var(--dim);line-height:1.45;font-weight:600}
+  .alperm{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .alperm .btn{flex:1 1 auto;padding:9px 8px;font-size:11px;border-radius:11px;white-space:nowrap}
+  .alperm .btn.ok{color:#8ae0c0;border-color:rgba(138,224,192,.34)}
+  body.light .alperm .btn.ok{color:#1e7d5a}
+  .alnote{font-size:11px;color:var(--dim2);font-weight:600;text-align:right;flex:1;line-height:1.4}
+  .applist{display:flex;flex-direction:column;gap:5px;max-height:46dvh;overflow-y:auto;margin:8px 0 2px;padding-right:2px}
+  .appitem{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+  .appitem b{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .appitem span{font-size:10.5px;color:var(--dim2);flex:none}
+  .appitem[aria-pressed="true"]{border-color:var(--accent);background:rgba(201,139,255,.16)}
+  body.light .appitem{background:rgba(255,255,255,.7);border-color:rgba(43,42,51,.14)}
+  body.light .appitem[aria-pressed="true"]{background:rgba(194,118,74,.14);border-color:rgba(194,118,74,.5)}
+  .dlg .appsearch{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;margin:2px 0 4px}
+  body.light .dlg .appsearch{background:rgba(255,255,255,.85);border-color:rgba(43,42,51,.16)}
+  .dlg .appsearch:focus{outline:none;border-color:var(--accent)}
+  .appempty{font-size:11.5px;color:var(--dim2);text-align:center;padding:14px 0}
 </style>
 </head>
 <body>
@@ -764,6 +811,24 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
           아이폰 사파리는 <b>공유 → ‘홈 화면에 추가’</b>를 누르면 앱처럼 열려요.<br>
           로그인하지 않으면 기록·카드는 <b>이 브라우저 안에서만</b> 처리되고 어디로도 전송되지 않아요.<br>
           로그인하면 이 기기의 기록과 설정이 <b>클라우드에 동기화</b>돼 다른 기기에서도 이어져요.</p>
+      </section>
+
+      <!-- 앱 잠금 (Android 앱 전용, v0.29) — window.MomentAndroid 브리지가 있을 때만 보인다 -->
+      <section class="panel opt" id="appLockPanel" aria-label="앱 잠금" hidden>
+        <div class="rowlabel" style="margin-top:0">🔒 앱 잠금<span class="alonly">Android 앱</span></div>
+        <div class="alrow">
+          <span class="aldesc">집중 타이머가 도는 동안 고른 앱을 가려요. 타이머를 멈추거나 쉬면 바로 풀려요.</span>
+          <button class="chip" id="appLockToggle" type="button" aria-pressed="false">앱 잠금</button>
+        </div>
+        <div class="alperm" id="appLockPerms">
+          <button class="btn ghost sm" id="usagePermBtn" type="button">사용 정보 접근 권한</button>
+          <button class="btn ghost sm" id="overlayPermBtn" type="button">다른 앱 위에 표시 권한</button>
+        </div>
+        <div class="alrow">
+          <button class="btn ghost sm" id="pickAppsBtn" type="button">잠글 앱 고르기</button>
+          <span class="alnote" id="appLockSel">선택한 앱 없음</span>
+        </div>
+        <p class="hint">전화·문자·설정·모멘트타이머·긴급전화(112·119)는 차단하지 않아요. 사용 기록은 이 기기 안에서만 지금 열린 앱을 확인하는 데 쓰이고, 저장하거나 서버로 보내지 않아요.</p>
       </section>
     </div>
 
@@ -850,8 +915,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.28 — 집중을 일찍 마쳐도 지금까지 한 시간을 저장하고, 시간대별로 집중 잘 되는 때를 보여드려요<br>
-    <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button><br>
+    프로토타입 v0.29 — 첫 방문 사용법 튜토리얼, Android 앱(집중 중 앱 잠금 포함), 개인정보처리방침<br>
+    <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button> · <a href="privacy.html">개인정보처리방침</a> · <button class="linkbtn2" id="tutReopenBtn" type="button">사용법 다시 보기</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
 </div>
@@ -974,6 +1039,45 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         <li><b>로그아웃</b> — 클라우드 접근이 끊기고, 이 기기의 기록은 그대로 남아요. 기기의 기록은 기록 목록의 × 또는 브라우저 사이트 데이터 삭제로 지울 수 있어요.</li>
         <li><b>계정 탈퇴</b> — <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>으로 로그인 이메일과 함께 요청해 주세요. 계정과 저장된 기록을 모두 삭제해 점검할게요.</li>
       </ul>
+      <h3>Android 앱 잠금(집중 모드)</h3>
+      <p>Android 앱에서만 켜는 앱 잠금은 <b>사용 정보 접근 권한(UsageStatsManager)</b>으로 지금 화면에 열린 앱을 확인하고 <b>다른 앱 위에 표시 권한(SYSTEM_ALERT_WINDOW)</b>으로 안내 화면을 띄웁니다. 사용 기록 데이터는 기기 안에서만 현재 앱을 확인하는 데 쓰이고 서버로 전송하거나 저장하지 않아요. 타이머를 멈추거나 쉬면 즉시 풀리며, 전화·문자·설정·모멘트타이머·긴급전화는 차단할 수 없어요.</p>
+    </div>
+    <p class="note"><a href="privacy.html">전체 개인정보처리방침 보기 →</a></p>
+  </div>
+</div>
+
+<!-- tutorial modal (첫 방문 사용법 안내) v0.29 -->
+<div class="modal" id="tutorialModal" role="dialog" aria-modal="true" aria-label="모멘트타이머 사용법" aria-hidden="true">
+  <div class="dlg tut">
+    <button class="dlgx" id="closeTutorial" type="button" aria-label="닫기">✕</button>
+    <div class="tuttop">
+      <span class="tutstep" id="tutStep">1 / 4</span>
+      <span class="tutdots" id="tutDots" aria-hidden="true"></span>
+    </div>
+    <div class="tuticon" id="tutIcon" aria-hidden="true">⏱️</div>
+    <h2 id="tutTitle">타이머 모드와 시간 선택</h2>
+    <p class="tuttext" id="tutText"></p>
+    <ul class="tuttips" id="tutTips"></ul>
+    <div class="tutnav">
+      <button class="btn ghost sm" id="tutSkip" type="button">건너뛰기</button>
+      <span class="tutspacer"></span>
+      <button class="btn ghost sm" id="tutPrev" type="button">이전</button>
+      <button class="btn primary sm" id="tutNext" type="button">다음</button>
+    </div>
+  </div>
+</div>
+
+<!-- app picker modal (Android 앱 잠금에서 잠글 앱 고르기) v0.29 -->
+<div class="modal" id="appPickerModal" role="dialog" aria-modal="true" aria-label="잠글 앱 고르기" aria-hidden="true">
+  <div class="dlg">
+    <button class="dlgx" id="closeAppPicker" type="button" aria-label="닫기">✕</button>
+    <h2>잠글 앱 고르기</h2>
+    <p class="sub">고른 앱만 집중 중에 가려요. 아무것도 고르지 않으면 차단할 앱이 없어요. 전화·문자·설정·모멘트타이머·긴급전화는 목록에 없고 차단되지 않아요.</p>
+    <input class="appsearch" id="appSearch" type="text" placeholder="앱 이름 검색" aria-label="앱 이름 검색">
+    <div class="applist" id="appList" role="group" aria-label="잠글 앱 목록"></div>
+    <div class="actions2">
+      <button class="btn ghost" id="appPickerCancel" type="button">닫기</button>
+      <button class="btn primary" id="appPickerSave" type="button">저장</button>
     </div>
   </div>
 </div>
@@ -1167,6 +1271,7 @@ const WEEKLY_GOAL_MAX = 5040;                  // 이번 주 목표 상한(분) 
 const MAX_CUSTOM_SUBJECTS = 8;                  // 직접 추가할 수 있는 과목 수
 const CUSTOM_SUBJ_COLORS = ['#ff9d7a','#7fd4ff','#c9a6ff','#ffd36e','#8fe0b4','#ff9cc8','#9fb2ff','#ffc08a'];
 const STORE_KEY = 'moment-timer-v1';
+const TUTORIAL_KEY = 'moment-timer-tutorial-v1';   // 로그인 사용자별 완료 플래그 (v0.29)
 const BASE_TITLE = '모멘트타이머 · 공부가 끝난 순간, 스토리 한 장';   // 탭 제목 기본값 (v0.10)
 const WEEKDAYS = ['일','월','화','수','목','금','토'];
 /* 로그인·클라우드 동기화 (v0.12) — Supabase 프로젝트(서울 리전, 무료 플랜)
@@ -1922,6 +2027,7 @@ function renderClock(){
   }
   updateEarlyBtn();
   updateTitle(shown, running, state.paused);
+  appLockSync();   // Android 앱 잠금: 타이머 상태 변화를 감지해 즉시 켜거나 해제 (v0.29)
 }
 
 function startTick(){
@@ -2150,6 +2256,8 @@ function requestReset(){
 function handleKey(e){
   if(!e || e.key === undefined) return '';
   if(e.key === 'Escape' || e.key === 'Esc'){
+    if($('tutorialModal').classList.contains('open')){ finishTutorial(); return 'close'; }
+    if($('appPickerModal').classList.contains('open')){ closeAppPicker(); return 'close'; }
     if($('cardModal').classList.contains('open')){ closeCard(); return 'close'; }
     if($('authModal').classList.contains('open')){ closeAuthModal(); return 'close'; }
     if($('resetModal').classList.contains('open')){ closeResetModal(); return 'close'; }
@@ -4906,14 +5014,15 @@ const Cloud = {
   authSub: null,
   recovery: false,     // 비밀번호 재설정 링크로 들어온 상태 (v0.13)
   resetBusy: false,    // 재설정 메일 요청 중복 방지 (v0.13)
-  oauthBusy: false     // Google 로그인 리디렉트 요청 중복 방지 (v0.14)
+  oauthBusy: false,     // Google 로그인 리디렉트 요청 중복 방지 (v0.14)
+  sessionSync: null     // 첫 로그인 세션 클라우드 병합 Promise (v0.29 튜토리얼 판단용)
 };
 
-// 클라우드로 보내지 않는 기기 전용 설정(지금 진행 중인 타이머)
+// 클라우드로 보내지 않는 기기 전용 설정(지금 진행 중인 타이머 · Android 앱 잠금)
 function cloudSafeSettings(settings){
   const out = {};
   const s = settings && typeof settings === 'object' ? settings : {};
-  Object.keys(s).forEach(function(k){ if(k !== 'activeTimer') out[k] = s[k]; });
+  Object.keys(s).forEach(function(k){ if(k !== 'activeTimer' && k !== 'appLock' && k !== 'blockedApps') out[k] = s[k]; });
   return out;
 }
 function sessionTime(s){
@@ -5027,7 +5136,7 @@ function renderAccountUI(){
 
 /* 모달 열기/닫기 (카드 모달과 함께 한 곳에서 관리) */
 function anyModalOpen(){
-  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal', 'statsModal', 'subjGoalModal', 'weekModal'].some(function(id){
+  return ['cardModal', 'authModal', 'accountModal', 'resetModal', 'privacyModal', 'editModal', 'addModal', 'statsModal', 'subjGoalModal', 'weekModal', 'tutorialModal', 'appPickerModal'].some(function(id){
     const m = $(id);
     return !!(m && m.classList && m.classList.contains('open'));
   });
@@ -5291,9 +5400,11 @@ function handleCloudSession(session, opts){
   if(same && !(opts && opts.force)){ renderAccountUI(); return; }
   Cloud.lastSync = 0; Cloud.error = '';
   renderAccountUI();
-  cloudSync('merge').then(function(ok){
+  Cloud.sessionSync = cloudSync('merge').then(function(ok){
     if(ok && opts && opts.greet) toast('☁️ 클라우드와 동기화했어요');
+    return ok;
   });
+  if(tutorialAuthChecked) scheduleTutorialAfterSignIn();   // 페이지를 연 뒤 로그인한 경우 (v0.29)
 }
 function handleCloudSignedOut(){
   if(!Cloud.user && Cloud.status === 'guest') return;
@@ -5341,12 +5452,12 @@ function signOutCloud(){
 /* 동기화 */
 function initCloud(){
   Cloud.sdk = cloudSdkReady();
-  if(!Cloud.sdk){ renderAccountUI(); return false; }
+  if(!Cloud.sdk){ renderAccountUI(); cloudAuthReady(); return false; }
   try{
     Cloud.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
-  }catch(e){ Cloud.client = null; Cloud.sdk = false; renderAccountUI(); return false; }
+  }catch(e){ Cloud.client = null; Cloud.sdk = false; renderAccountUI(); cloudAuthReady(); return false; }
   try{
     const sub = Cloud.client.auth.onAuthStateChange(function(event, session){
       // 콜백 안에서 바로 Supabase 를 다시 호출하면 잠길 수 있어 다음 틱으로 미룬다
@@ -5358,8 +5469,9 @@ function initCloud(){
     Cloud.client.auth.getSession().then(function(res){
       const s = res && res.data && res.data.session;
       if(s && s.user) handleCloudSession(s);
-    }).catch(function(){});
-  }catch(e){}
+      cloudAuthReady();   // 세션 복원을 마친 뒤에만 튜토리얼을 판단한다 (v0.29)
+    }).catch(function(){ cloudAuthReady(); });
+  }catch(e){ cloudAuthReady(); }
   // 탭이 숨겨질 때 대기 중인 저장은 바로 보내고, 다시 보이면 다른 기기의 변경을 합친다
   document.addEventListener('visibilitychange', function(){
     if(document.hidden){
@@ -5415,6 +5527,7 @@ function applySyncedState(){
     renderClock();
     renderToday();
   }finally{ Cloud.applying = prev; }
+  if(typeof appLockRefresh === 'function') appLockRefresh();
   return true;
 }
 function cloudPushPayload(userId){
@@ -5507,6 +5620,281 @@ function deleteAllRecords(){
   });
 }
 
+/* ── 9.5 첫 방문 사용법 튜토리얼 (v0.29) ─────────────────
+   - 게스트(비로그인): 페이지를 열 때마다 튜토리얼이 뜬다. 닫아도 저장하지 않으므로 다음 접속에도 다시 뜬다.
+   - 로그인: 계정(user.id)마다 딱 한 번만 뜬다. 닫기·건너뛰기·시작하기를 누르면 이 기기(localStorage)와
+     계정 설정(tutorialDone·tutorialDoneId → Supabase 동기화)에 완료를 기록해 다른 기기에서도 다시 뜨지 않는다.
+   - 초기 로그인 세션 복원(getSession)과 첫 클라우드 병합이 끝난 뒤에 판단해, 로그인 사용자에게 깜빡이지 않는다. */
+const TUTORIAL_STEPS = [
+  { icon:'⏱️', title:'타이머 모드와 시간 선택',
+    text:'25분 뽀모도로 · 50분 집중 · 자유 스톱워치 · 커스텀 · 5분 휴식 중에서 고르고 시작을 누르면 카운트다운이 시작돼요. 테마와 스터디 사운드도 위에서 바꿀 수 있어요.',
+    tips:['Space: 시작 / 일시정지 · R: 초기화 · F: 집중 모드','탭 제목에 남은 시간이 표시돼요','커스텀은 1~180분 사이에서 정해요'] },
+  { icon:'📝', title:'과목·메모와 여기까지 저장하고 쉬기',
+    text:'과목과 한 줄 메모를 골라 두면 기록이 차곡차곡 쌓여요. 집중을 중간에 마쳐야 하면 ⏹ 여기까지 저장하고 쉬기를 누르세요. 1분 이상 집중했다면 지금까지의 시간을 그대로 기록하고 인증 카드를 만들어 줘요.',
+    tips:['과목은 직접 추가할 수 있어요 (최대 8개)','끝나면 9:16 인증 카드로 저장·공유','여기까지 저장은 집중·일시정지 중에만 보여요'] },
+  { icon:'📈', title:'기록·통계·시간대별 집중 분석',
+    text:'오늘 기록 · 연속 집중 일수 · 최근 8주 잔디 · 주간 리포트가 오른쪽에 차곡차곡 쌓여요. 📈 전체 통계에서는 과목별 비중과 함께 언제 가장 집중 잘 되는지 시간대별로 보여줘요.',
+    tips:['🎯 오늘 목표 · 이번 주 목표 · 과목별 목표','📤 JSON 내보내기 · 📊 CSV 백업과 불러오기','기록을 누르면 수정하거나 카드로 다시 뽑아요'] },
+  { icon:'☁️', title:'로그인 동기화와 홈 화면 추가',
+    text:'로그인하면 기록이 클라우드와 합쳐져 다른 기기에서도 이어져요. 아이폰 사파리는 공유 → 홈 화면에 추가, Android 앱에서는 집중 중 다른 앱 잠금까지 쓸 수 있어요.',
+    tips:['이메일 또는 Google 계정으로 로그인','게스트도 모든 기능을 무료로 써요','푸터의 사용법 다시 보기로 언제든 볼 수 있어요'] }
+];
+let tutorialStep = 0;
+let tutorialOnScreen = false;
+let tutorialShownThisLoad = false;   // 이번 페이지 로드에서 이미 한 번 띄웠는지
+let tutorialAuthChecked = false;     // 초기 로그인 세션 복원 판단을 마쳤는지
+
+function tutorialDoneMap(){
+  try{
+    const raw = localStorage.getItem(TUTORIAL_KEY);
+    const m = raw ? JSON.parse(raw) : {};
+    return (m && typeof m === 'object') ? m : {};
+  }catch(e){ return {}; }
+}
+function tutorialDoneFor(userId){
+  if(!userId) return false;
+  if(tutorialDoneMap()[userId]) return true;
+  const s = DB.load().settings || {};
+  return s.tutorialDone === true && s.tutorialDoneId === userId;   // 다른 기기에서 완료한 경우(클라우드 설정)
+}
+function markTutorialDone(userId){
+  if(!userId) return;
+  try{
+    const m = tutorialDoneMap();
+    m[userId] = Date.now();
+    localStorage.setItem(TUTORIAL_KEY, JSON.stringify(m));
+  }catch(e){}
+  DB.patchSettings({ tutorialDone: true, tutorialDoneId: userId });
+}
+function renderTutorial(){
+  const total = TUTORIAL_STEPS.length;
+  const s = TUTORIAL_STEPS[tutorialStep] || TUTORIAL_STEPS[0];
+  if($('tutIcon')) $('tutIcon').textContent = s.icon;
+  if($('tutTitle')) $('tutTitle').textContent = s.title;
+  if($('tutText')) $('tutText').textContent = s.text;
+  if($('tutStep')) $('tutStep').textContent = (tutorialStep + 1) + ' / ' + total;
+  if($('tutTips')) $('tutTips').innerHTML = (s.tips || []).map(function(t){ return '<li>' + escapeHtml(t) + '</li>'; }).join('');
+  if($('tutDots')) $('tutDots').innerHTML = TUTORIAL_STEPS.map(function(_, i){ return '<i' + (i === tutorialStep ? ' class="on"' : '') + '></i>'; }).join('');
+  if($('tutPrev')) $('tutPrev').hidden = tutorialStep === 0;
+  if($('tutNext')) $('tutNext').textContent = tutorialStep === total - 1 ? '시작하기' : '다음';
+  if($('tutSkip')) $('tutSkip').hidden = tutorialStep === total - 1;
+}
+function openTutorial(startStep){
+  tutorialStep = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, startStep || 0));
+  tutorialOnScreen = true;
+  tutorialShownThisLoad = true;
+  renderTutorial();
+  openModalEl('tutorialModal');
+}
+function finishTutorial(){
+  tutorialOnScreen = false;
+  closeModalEl('tutorialModal');
+  if(Cloud.user && Cloud.user.id) markTutorialDone(Cloud.user.id);   // 로그인 사용자만 완료 기록
+}
+function tutorialNext(){
+  if(tutorialStep >= TUTORIAL_STEPS.length - 1){ finishTutorial(); return 'done'; }
+  tutorialStep += 1; renderTutorial(); return 'next';
+}
+function tutorialPrev(){
+  if(tutorialStep > 0){ tutorialStep -= 1; renderTutorial(); }
+  return tutorialStep;
+}
+function reopenTutorial(){ openTutorial(0); return true; }
+function maybeShowTutorial(force){
+  if(tutorialOnScreen) return false;
+  if(force){ reopenTutorial(); return true; }
+  if(Cloud.user && Cloud.user.id){
+    if(tutorialDoneFor(Cloud.user.id)) return false;
+    openTutorial(0);
+    return true;
+  }
+  if(tutorialShownThisLoad) return false;   // 게스트: 페이지 로드마다 한 번 (저장하지 않음)
+  openTutorial(0);
+  return true;
+}
+// 로그인 사용자: 첫 클라우드 병합이 끝난 뒤에 판단한다(다른 기기에서 완료했으면 뜨지 않게)
+function scheduleTutorialAfterSignIn(){
+  const u = Cloud.user;
+  if(!u || !u.id) return;
+  const userId = u.id;
+  let settled = false;
+  const decide = function(){
+    if(settled) return; settled = true;
+    if(!Cloud.user || Cloud.user.id !== userId) return;
+    if(tutorialShownThisLoad) return;
+    if(tutorialDoneFor(userId)) return;
+    maybeShowTutorial(false);
+  };
+  const p = Cloud.sessionSync;
+  if(p && typeof p.then === 'function') p.then(decide, decide);
+  else decide();
+  if(typeof setTimeout === 'function') setTimeout(decide, 2500);   // 동기화가 오래 걸리면 기다리지 않음
+}
+function cloudAuthReady(){
+  if(tutorialAuthChecked) return;
+  tutorialAuthChecked = true;
+  if(Cloud.user && Cloud.user.id) scheduleTutorialAfterSignIn();
+  else maybeShowTutorial(false);
+}
+
+/* ── 9.6 앱 잠금 (Android 앱 전용, v0.29) ──────────────────
+   window.MomentAndroid 브리지가 있을 때만 동작한다(웹·PWA에서는 아무 일도 하지 않음).
+   - 집중 타이머가 실행 중이고 앱 잠금 토글이 켜져 있고 잠글 앱을 1개 이상 골랐을 때만 켬
+   - 타이머 일시정지·종료·초기화 시 즉시 해제 (renderClock → appLockSync 가 상태 변화를 감지)
+   - 설정(appLock·blockedApps)은 기기 전용 — cloudSafeSettings 에서 제외해 서버로 보내지 않는다 */
+const AppLock = { bridge:null, enabled:false, selected:[], apps:[], draft:[], permUsage:false, permOverlay:false };
+let __appLockLastKey = '';
+function appLockBridge(){
+  return (typeof window !== 'undefined' && window.MomentAndroid) ? window.MomentAndroid : null;
+}
+function appLockSupported(){ return !!appLockBridge(); }
+function appLockNormalize(list){
+  if(!Array.isArray(list)) return [];
+  const out = [];
+  list.forEach(function(p){ if(typeof p === 'string' && p && p.indexOf('.') > 0 && out.indexOf(p) < 0) out.push(p); });
+  return out.slice(0, 60);
+}
+function appLockRefreshPerms(){
+  const b = AppLock.bridge;
+  if(!b) return;
+  try{
+    const raw = b.checkPermissions();
+    const p = JSON.parse(String(raw || '{}'));
+    AppLock.permUsage = p.usage === true;
+    AppLock.permOverlay = p.overlay === true;
+  }catch(e){ AppLock.permUsage = false; AppLock.permOverlay = false; }
+}
+function appLockRefresh(){
+  const b = AppLock.bridge || appLockBridge();
+  if(!b) return;
+  AppLock.bridge = b;
+  const s = DB.load().settings || {};
+  AppLock.enabled = s.appLock === true;
+  AppLock.selected = appLockNormalize(s.blockedApps);
+  appLockRefreshPerms();
+  renderAppLockUI();
+}
+function renderAppLockUI(){
+  if(!AppLock.bridge) return;
+  const p = $('appLockPanel'); if(p) p.hidden = false;
+  const tg = $('appLockToggle');
+  if(tg){
+    tg.setAttribute('aria-pressed', String(AppLock.enabled));
+    tg.textContent = AppLock.enabled ? '앱 잠금 켜짐' : '앱 잠금';
+  }
+  const n = AppLock.selected.length;
+  if($('appLockSel')) $('appLockSel').textContent = n ? ('선택한 앱 ' + n + '개') : '선택한 앱 없음';
+  const ub = $('usagePermBtn'), ob = $('overlayPermBtn');
+  if(ub){
+    ub.textContent = AppLock.permUsage ? '✅ 사용 정보 접근 권한' : '사용 정보 접근 권한 필요';
+    if(ub.classList){ if(AppLock.permUsage) ub.classList.add('ok'); else ub.classList.remove('ok'); }
+  }
+  if(ob){
+    ob.textContent = AppLock.permOverlay ? '✅ 다른 앱 위에 표시 권한' : '다른 앱 위에 표시 권한 필요';
+    if(ob.classList){ if(AppLock.permOverlay) ob.classList.add('ok'); else ob.classList.remove('ok'); }
+  }
+}
+function appLockActive(){
+  return !!(AppLock.bridge && AppLock.enabled && AppLock.selected.length > 0 && state.running && state.mode !== 'break');
+}
+function appLockSync(force){
+  const b = AppLock.bridge;
+  if(!b || typeof b.updateLock !== 'function') return false;
+  const active = appLockActive();
+  let endsAt = 0;
+  if(active) endsAt = state.mode === 'stopwatch' ? 0 : Math.round(Date.now() + Math.max(0, state.duration - elapsedNow()));
+  const csv = active ? AppLock.selected.join(',') : '';
+  const key = (active ? '1' : '0') + '|' + endsAt + '|' + csv;
+  if(!force && key === __appLockLastKey) return active;
+  __appLockLastKey = key;
+  try{ b.updateLock(active, endsAt, csv); }catch(e){}
+  return active;
+}
+function appLockInit(){
+  const b = appLockBridge();
+  if(!b) return false;
+  AppLock.bridge = b;
+  appLockRefresh();
+  appLockSync(true);
+  return true;
+}
+function toggleAppLock(){
+  if(!AppLock.bridge) return false;
+  if(!AppLock.enabled){
+    appLockRefreshPerms();
+    if(!AppLock.permUsage){ toast('사용 정보 접근 권한이 필요해요 · 설정 화면에서 모멘트타이머를 골라 켜 주세요'); try{ AppLock.bridge.openUsageAccessSettings(); }catch(e){} renderAppLockUI(); return false; }
+    if(!AppLock.permOverlay){ toast('다른 앱 위에 표시 권한이 필요해요 · 설정 화면에서 허용해 주세요'); try{ AppLock.bridge.openOverlaySettings(); }catch(e){} renderAppLockUI(); return false; }
+  }
+  AppLock.enabled = !AppLock.enabled;
+  DB.patchSettings({ appLock: AppLock.enabled });
+  renderAppLockUI();
+  appLockSync(true);
+  if(AppLock.enabled && !AppLock.selected.length) toast('잠글 앱 고르기에서 차단할 앱을 골라 주세요');
+  else toast(AppLock.enabled ? '🔒 앱 잠금을 켰어요 · 집중 타이머를 시작하면 동작해요' : '앱 잠금을 껐어요');
+  return AppLock.enabled;
+}
+function appLockAppLabel(a){ return (a && a.label) ? a.label : (a && a.pkg) ? a.pkg : ''; }
+function renderAppPicker(){
+  const box = $('appList');
+  if(!box) return;
+  const q = String(($('appSearch') && $('appSearch').value) || '').trim().toLowerCase();
+  const list = AppLock.apps.filter(function(a){ return !q || appLockAppLabel(a).toLowerCase().indexOf(q) >= 0 || String(a.pkg).toLowerCase().indexOf(q) >= 0; });
+  if(!list.length){ box.innerHTML = '<div class="appempty">' + (AppLock.apps.length ? '검색 결과가 없어요' : '표시할 앱이 없어요') + '</div>'; return; }
+  box.innerHTML = list.map(function(a){
+    const on = AppLock.draft.indexOf(a.pkg) >= 0;
+    return '<button class="appitem" type="button" data-pkg="' + escapeHtml(a.pkg) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + escapeHtml(appLockAppLabel(a)) + '</b><span>' + (on ? '잠김 ✓' : '') + '</span></button>';
+  }).join('');
+  if(box.querySelectorAll){
+    box.querySelectorAll('.appitem').forEach(function(b){
+      b.addEventListener('click', function(){ appLockToggleDraft(b.getAttribute('data-pkg')); });
+    });
+  }
+}
+function appLockToggleDraft(pkg){
+  if(!pkg) return;
+  const i = AppLock.draft.indexOf(pkg);
+  if(i >= 0) AppLock.draft.splice(i, 1); else AppLock.draft.push(pkg);
+  renderAppPicker();
+}
+function openAppPicker(){
+  if(!AppLock.bridge) return false;
+  appLockRefreshPerms();
+  try{
+    const raw = AppLock.bridge.getLaunchableApps();
+    const arr = JSON.parse(String(raw || '[]'));
+    AppLock.apps = Array.isArray(arr) ? arr.filter(function(a){ return a && typeof a.pkg === 'string'; }) : [];
+  }catch(e){ AppLock.apps = []; }
+  AppLock.draft = AppLock.selected.slice();
+  if($('appSearch')) $('appSearch').value = '';
+  renderAppPicker();
+  openModalEl('appPickerModal');
+  return true;
+}
+function closeAppPicker(){ closeModalEl('appPickerModal'); }
+function saveAppPicker(){
+  AppLock.selected = appLockNormalize(AppLock.draft);
+  DB.patchSettings({ blockedApps: AppLock.selected });
+  renderAppLockUI();
+  appLockSync(true);
+  closeAppPicker();
+  toast(AppLock.selected.length ? ('잠글 앱 ' + AppLock.selected.length + '개를 저장했어요') : '잠글 앱을 모두 비웠어요');
+}
+function appLockOnResume(){
+  if(!AppLock.bridge) return;
+  appLockRefreshPerms();
+  try{
+    if(typeof AppLock.bridge.consumeEmergencyOff === 'function' && AppLock.bridge.consumeEmergencyOff()){
+      if(AppLock.enabled){
+        AppLock.enabled = false;
+        DB.patchSettings({ appLock: false });
+        toast('비상 해제로 앱 잠금을 껐어요');
+      }
+    }
+  }catch(e){}
+  renderAppLockUI();
+  appLockSync(true);
+}
+
 /* ── 10. 초기화 ────────────────────────────────────────── */
 function restore(){
   const db = DB.load();
@@ -5538,6 +5926,23 @@ function bind(){
   $('closeAccount').addEventListener('click', () => closeModalEl('accountModal'));
   $('closePrivacy').addEventListener('click', () => closeModalEl('privacyModal'));
   $('privacyBtn').addEventListener('click', openPrivacyModal);
+  // 첫 방문 사용법 튜토리얼 (v0.29)
+  $('closeTutorial').addEventListener('click', finishTutorial);
+  $('tutSkip').addEventListener('click', finishTutorial);
+  $('tutPrev').addEventListener('click', tutorialPrev);
+  $('tutNext').addEventListener('click', tutorialNext);
+  $('tutReopenBtn').addEventListener('click', reopenTutorial);
+  $('tutorialModal').addEventListener('click', (e) => { if(e.target === $('tutorialModal')) finishTutorial(); });
+  // 앱 잠금 (Android 앱 전용, v0.29)
+  $('appLockToggle').addEventListener('click', toggleAppLock);
+  $('usagePermBtn').addEventListener('click', () => { if(AppLock.bridge) try{ AppLock.bridge.openUsageAccessSettings(); }catch(e){} });
+  $('overlayPermBtn').addEventListener('click', () => { if(AppLock.bridge) try{ AppLock.bridge.openOverlaySettings(); }catch(e){} });
+  $('pickAppsBtn').addEventListener('click', openAppPicker);
+  $('closeAppPicker').addEventListener('click', closeAppPicker);
+  $('appPickerCancel').addEventListener('click', closeAppPicker);
+  $('appPickerSave').addEventListener('click', saveAppPicker);
+  $('appPickerModal').addEventListener('click', (e) => { if(e.target === $('appPickerModal')) closeAppPicker(); });
+  $('appSearch').addEventListener('input', renderAppPicker);
   $('authModal').addEventListener('click', (e) => { if(e.target === $('authModal')) closeAuthModal(); });
   $('accountModal').addEventListener('click', (e) => { if(e.target === $('accountModal')) closeModalEl('accountModal'); });
   $('privacyModal').addEventListener('click', (e) => { if(e.target === $('privacyModal')) closeModalEl('privacyModal'); });
@@ -5681,6 +6086,7 @@ function bind(){
      탭으로 돌아오는 순간 시간을 다시 계산해 표시하고, 이미 지났으면 바로 종료한다. */
   document.addEventListener('visibilitychange', () => {
     if(document.hidden) return;
+    appLockOnResume();   // Android 앱 잠금: 권한·비상 해제 확인 (v0.29)
     if(!state.running) return;
     renderClock();
     if(state.mode !== 'stopwatch' && elapsedNow() >= state.duration - 120){ finishTimer(false); }
@@ -5719,7 +6125,8 @@ function init(){
   bind();
   restoreActiveTimer();   // 새로고침·탭 다시 열기로 돌아오면 진행 중이던 타이머를 그 자리에서 이어간다 (v0.10)
   loadVisitors();
-  initCloud();            // 로그인 세션이 있으면 클라우드와 합치고 동기화한다 (v0.12)
+  initCloud();            // 로그인 세션이 있으면 클라우드와 합치고 동기화한다 (v0.12) — 준비되면 cloudAuthReady가 튜토리얼을 판단 (v0.29)
+  appLockInit();          // Android 앱(WebView 브리지)에서만 동작하는 앱 잠금 (v0.29)
   if(!DB.ok){
     toast('이 브라우저에서는 기록 저장이 제한돼요 · 창을 닫으면 기록이 사라집니다');
   }
