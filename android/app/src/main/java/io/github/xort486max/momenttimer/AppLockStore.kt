@@ -11,13 +11,13 @@ import android.telecom.TelecomManager
  * 앱 잠금 설정 저장소 (기기 전용 — 서버로 보내지 않는다).
  * - active/endsAt/blocked: 잠금이 켜져 있는 동안의 상태
  * - blocked 목록과 켜짐 여부는 기기 SharedPreferences 에만 저장
+ * - v0.31: 오버레이의 '비상 해제' 플래그를 없앴다. 잠금은 타이머 일시정지·종료·초기화로만 풀린다.
  */
 object AppLockStore {
     private const val PREFS = "moment_app_lock"
     private const val KEY_ACTIVE = "active"
     private const val KEY_ENDS_AT = "ends_at"
     private const val KEY_BLOCKED = "blocked"
-    private const val KEY_EMERGENCY = "emergency_off"
 
     // 전화 · 문자 · 설정 · 긴급전화 · 시스템 UI 는 절대 차단하지 않는다 (고정 화이트리스트)
     private val FIXED_WHITELIST = setOf(
@@ -97,18 +97,5 @@ object AppLockStore {
         val raw = prefs(ctx).getString(KEY_BLOCKED, "") ?: ""
         if (raw.isEmpty()) return emptySet()
         return raw.split(",").filter { it.isNotBlank() }.toSet()
-    }
-
-    /** 오버레이의 '잠금 강제 끄기(비상 해제)' — 앱으로 돌아오면 JS가 이 값을 읽어 토글을 끈다 */
-    fun setEmergencyOff(ctx: Context) {
-        prefs(ctx).edit().putBoolean(KEY_EMERGENCY, true).apply()
-    }
-
-    fun isEmergencyOff(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_EMERGENCY, false)
-
-    fun consumeEmergencyOff(ctx: Context): Boolean {
-        val v = isEmergencyOff(ctx)
-        if (v) prefs(ctx).edit().putBoolean(KEY_EMERGENCY, false).apply()
-        return v
     }
 }

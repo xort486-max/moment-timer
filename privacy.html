@@ -66,7 +66,7 @@
   </header>
 
   <h1>개인정보처리방침</h1>
-  <p class="meta">시행일 2026-12-24 · 버전 v0.30 · 운영: 모멘트타이머(개인 운영자, 만 16세) · 문의 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a></p>
+  <p class="meta">시행일 2026-12-24 · 버전 v0.31 · 운영: 모멘트타이머(개인 운영자, 만 16세) · 문의 <a href="mailto:xort486@gmail.com">xort486@gmail.com</a></p>
 
   <div class="card">
     <p class="lead">모멘트타이머는 <b>로그인하지 않으면 아무 정보도 서버로 보내지 않아요.</b> 로그인할 때만 아래 정보를 클라우드에 저장하고, 광고·추적·제3자 판매는 하지 않아요. Android 앱 잠금의 사용 기록은 <b>기기 안에서만</b> 현재 열린 앱을 확인하는 데 쓰이고 서버로 전송하거나 저장하지 않아요.</p>
@@ -97,14 +97,14 @@
 
   <div class="card">
     <h2>3. Android 앱 잠금(집중 모드) <span class="tag">기기 안에서만</span></h2>
-    <p>Android 앱에서만 제공하는 <b>앱 잠금</b>은 집중 타이머가 실행 중이고 사용자가 앱 잠금을 켠 동안에만 동작해요. 타이머를 일시정지·종료·초기화하거나 휴식으로 바꾸면 즉시 풀려요.</p>
+    <p>Android 앱에서만 제공하는 <b>앱 잠금</b>은 집중 타이머가 실행 중이고 사용자가 앱 잠금을 켠 동안에만 동작해요. 타이머를 일시정지하면 그동안 즉시 풀리고 다시 시작·재개하면 즉시 잠겨요. 종료·초기화하거나 휴식으로 바꿔도 바로 풀려요.</p>
     <ul>
       <li><b>사용 정보 접근 권한(<code>UsageStatsManager</code>, PACKAGE_USAGE_STATS)</b> — 지금 화면에 열린 앱이 사용자가 고른 ‘잠글 앱’인지 확인하는 데만 써요. <b>사용 기록 데이터(어떤 앱을 얼마나 오래 썼는지)는 기기 안에서만 쓰고 서버로 전송하거나 저장하지 않아요.</b> 모멘트타이머는 사용 기록을 따로 보관하는 목록을 만들지 않아요.</li>
       <li><b>다른 앱 위에 표시 권한(<code>SYSTEM_ALERT_WINDOW</code>)</b> — 잠근 앱을 열었을 때 남은 시간과 ‘모멘트타이머로 돌아가기’ 버튼이 있는 안내 화면을 띄우는 데만 써요.</li>
       <li><b>알림·포그라운드 서비스 권한</b> — 잠금이 켜져 있는 동안 상태 알림을 띄우고 잠금을 유지하는 데만 써요.</li>
       <li><b>잠글 앱 목록·켜짐 여부</b>는 기기 안 설정에만 저장하고 <b>클라우드로 동기화하지 않아요.</b></li>
       <li><b>차단할 수 없는 앱:</b> 전화(통화 앱) · 문자 · 설정 · 모멘트타이머 자신 · 긴급전화(112·119) · 시스템 UI. 이 앱들은 목록에 나오지 않으며 잠그려 해도 무시돼요.</li>
-      <li>언제든 오버레이 화면의 <b>‘잠금 강제 끄기(비상 해제)’</b> 또는 앱 안의 앱 잠금 토글로 잠금을 끌 수 있어요.</li>
+      <li>언제든 앱 안의 <b>앱 잠금 토글</b>을 끄거나 타이머를 일시정지·종료·초기화해서 잠금을 풀 수 있어요. 오버레이 화면에는 남은 시간과 <b>‘모멘트타이머로 돌아가기’</b> 버튼만 있고 별도의 강제 해제 버튼은 없어요.</li>
     </ul>
   </div>
 
@@ -140,11 +140,11 @@
     <h3>When you sign in</h3>
     <p>We use Supabase (Seoul region, free plan) to sync across devices: email address, password (stored only in Supabase Auth, hashed; the app cannot read it), Google sign-in email/name/profile photo URL, optional nickname, study records (date, time, duration, subject, short memo) and settings (theme, goals, custom subjects, sound, tutorial completion). Data is isolated per account with Row Level Security. You can delete cloud and local records with “Delete all records” in the account modal, or log out to stop cloud access. For account deletion, email <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>.</p>
     <h3>Android app lock (focus mode)</h3>
-    <p>The Android app includes an optional app lock that runs only while a focus timer is running and the toggle is on, and stops immediately when the timer is paused, finished, reset or switched to a break. <b>Usage access (<code>UsageStatsManager</code>, PACKAGE_USAGE_STATS)</b> is used only on-device to check which app is currently in the foreground. <b>Usage data is never sent to or stored on any server.</b> <b>Display over other apps (<code>SYSTEM_ALERT_WINDOW</code>)</b> is used only to show a reminder screen with the remaining time, a “Back to Moment Timer” button, and an emergency “Force unlock” button. The list of apps you choose to lock is stored only on the device and is not synced. Phone, SMS, Settings, Moment Timer itself, emergency dialing (112/119) and System UI can never be blocked.</p>
+    <p>The Android app includes an optional app lock that runs only while a focus timer is running and the toggle is on. Locking releases immediately while the timer is paused (and while finished, reset or switched to a break), and locks again immediately when the timer is started or resumed. On first launch the app asks for the two permissions below if they are off. <b>Usage access (<code>UsageStatsManager</code>, PACKAGE_USAGE_STATS)</b> is used only on-device to check which app is currently in the foreground. <b>Usage data is never sent to or stored on any server.</b> <b>Display over other apps (<code>SYSTEM_ALERT_WINDOW</code>)</b> is used only to show a reminder screen with the remaining time and a “Back to Moment Timer” button (no emergency unlock button). The list of apps you choose to lock is stored only on the device and is not synced. Phone, SMS, Settings, Moment Timer itself, emergency dialing (112/119) and System UI can never be blocked.</p>
     <h3>Visitor counter & external requests</h3>
     <p>The footer visitor count uses an anonymous, cookie-free public counter (<code>abacus.jasoncameron.dev</code>). The only external script is the Supabase JS v2 CDN script (pinned version, SRI). All images and sounds are generated locally in code.</p>
     <h3>Contact</h3>
-    <p><a href="mailto:xort486@gmail.com">xort486@gmail.com</a> · Effective date: 2026-12-24 · Version v0.30</p>
+    <p><a href="mailto:xort486@gmail.com">xort486@gmail.com</a> · Effective date: 2026-12-24 · Version v0.31</p>
   </details>
 
   <footer>

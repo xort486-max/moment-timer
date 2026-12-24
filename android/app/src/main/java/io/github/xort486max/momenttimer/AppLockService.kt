@@ -29,19 +29,22 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /**
- * 집중 모드 앱 잠금 서비스 (v0.29)
+ * 집중 모드 앱 잠금 서비스 (v0.31)
  * - UsageStatsManager 로 지금 화면에 열린 앱(포그라운드)을 확인한다. 사용 기록 데이터는 기기 안에서만 사용하고
  *   어디에도 저장·전송하지 않는다(마지막으로 본 패키지 이름만 메모리에 둔다).
- * - 사용자가 고른 '잠글 앱'이 열려 있으면 SYSTEM_ALERT_WINDOW 오버레이로 남은 시간 + 돌아가기 + 비상 해제를 띄운다.
+ * - 사용자가 고른 '잠글 앱'이 열려 있으면 SYSTEM_ALERT_WINDOW 오버레이로 남은 시간 + '모멘트타이머로 돌아가기'만 띄운다.
+ *   v0.31: '비상 해제' 버튼은 없앴다 — 잠금 해제는 타이머 일시정지·종료·초기화로만(JS updateLock(false) → 즉시 중지·오버레이 제거).
  * - 타이머가 끝나거나(endsAt 경과) JS가 updateLock(false)를 보내면(일시정지·종료·초기화) 서비스가 즉시 멈춘다.
- * - 전화·문자·설정·모멘트타이머·긴급전화는 화이트리스트로 절대 차단하지 않는다.
+ * - v0.31: updateLock(true) 수신/서비스 시작 시 pollHandler.post 로 대기 없이 1회 checkForeground() 를 실행하고,
+ *   이후 POLL_MS(400ms) 간격으로 가볍게 확인한다.
+ * - 전화·문자·설정·모멘트타이머·긴급전화·시스템 UI는 화이트리스트로 절대 차단하지 않는다.
  */
 class AppLockService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "moment_app_lock"
         private const val NOTIF_ID = 2901
-        private const val POLL_MS = 300L
+        private const val POLL_MS = 400L   // v0.31: 350~500ms — 시작·재개 즉시 반응, 배터리 부담 최소
 
         fun sync(ctx: Context, shouldRun: Boolean) {
             val intent = Intent(ctx, AppLockService::class.java)
@@ -60,23 +63,24 @@ class AppLockService : Service() {
         }
     }
 
-    private val handler = Handler(Looper.getMainLooper())
+    private val pollHandler = Handler(Looper.getMainLooper())
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
     private var remainingView: TextView? = null
     private var blockedSet: Set<String> = emptySet()
     private var endsAt: Long = 0L
     private var lastForeground: String? = null
+    private var backToAppAt: Long = 0L   // 돌아가기 버튼 직후 잠깐은 포그라운드 이벤트 지연을 무시
     private var running = false
 
     private val pollRunnable = object : Runnable {
         override fun run() {
             if (!running) return
             try {
-                pollOnce()
+                checkForeground()
             } catch (_: Exception) {
             }
-            handler.postDelayed(this, POLL_MS)
+            pollHandler.postDelayed(this, POLL_MS)
         }
     }
 
@@ -92,7 +96,7 @@ class AppLockService : Service() {
         val active = AppLockStore.isActive(this)
         val hasPerms = AppLockStore.hasUsagePermission(this) && Settings.canDrawOverlays(this)
         blockedSet = AppLockStore.blocked(this)
-        if (!active || !hasPerms || blockedSet.isEmpty() || AppLockStore.isEmergencyOff(this)) {
+        if (!active || !hasPerms || blockedSet.isEmpty()) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -108,16 +112,16 @@ class AppLockService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (!running) {
-            running = true
-            handler.post(pollRunnable)
-        }
+        running = true
+        // v0.31: 타이머 시작·재개(updateLock(true))를 받자마자 대기 없이 1회 확인 → 즉시 잠금 반응
+        pollHandler.removeCallbacks(pollRunnable)
+        pollHandler.post(pollRunnable)
         return START_STICKY
     }
 
     override fun onDestroy() {
         running = false
-        handler.removeCallbacks(pollRunnable)
+        pollHandler.removeCallbacks(pollRunnable)
         hideOverlay()
         super.onDestroy()
     }
@@ -163,8 +167,9 @@ class AppLockService : Service() {
         return last
     }
 
-    private fun pollOnce() {
-        if (AppLockStore.isEmergencyOff(this) || !AppLockStore.isActive(this)) {
+    /** 지금 포그라운드 앱을 확인해 잠글 앱이면 오버레이를 띄우고, 아니면 즉시 걷어낸다 */
+    private fun checkForeground() {
+        if (!AppLockStore.isActive(this)) {
             stopSelf()
             return
         }
@@ -176,11 +181,16 @@ class AppLockService : Service() {
             stopSelf()
             return
         }
+        if (System.currentTimeMillis() - backToAppAt < 1500L) {
+            hideOverlay()
+            updateRemaining()
+            return
+        }
         val fg = foregroundPackage()
         if (fg != null) lastForeground = fg
         val target = lastForeground
         val block = target != null && blockedSet.contains(target) && !AppLockStore.isWhitelisted(this, target)
-        if (block) showOverlay(target) else hideOverlay()
+        if (block) showOverlay() else hideOverlay()
         updateRemaining()
     }
 
@@ -195,7 +205,7 @@ class AppLockService : Service() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    private fun showOverlay(pkg: String) {
+    private fun showOverlay() {
         if (overlayView != null) return
         if (!Settings.canDrawOverlays(this)) return
         val wm = windowManager ?: return
@@ -234,7 +244,7 @@ class AppLockService : Service() {
         remainingView = rem
 
         val sub = TextView(this)
-        sub.text = "다른 앱은 잠시 내려두고, 지금 집중에만 집중해요."
+        sub.text = "다른 앱은 잠시 내려두고, 지금 집중에만 집중해요.\n타이머를 일시정지하면 잠금이 풀려요."
         sub.textSize = 14f
         sub.setTextColor(Color.parseColor("#B8B2C8"))
         sub.gravity = Gravity.CENTER
@@ -252,8 +262,9 @@ class AppLockService : Service() {
         bp.topMargin = dp(28)
         root.addView(back, bp)
         back.setOnClickListener {
+            backToAppAt = System.currentTimeMillis()
             hideOverlay()
-            lastForeground = null
+            lastForeground = packageName
             val i = Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             try {
@@ -262,21 +273,7 @@ class AppLockService : Service() {
             }
         }
 
-        val off = Button(this)
-        off.text = "잠금 강제 끄기 (비상 해제)"
-        off.textSize = 13f
-        off.setTextColor(Color.parseColor("#FFB3B3"))
-        off.setBackgroundColor(Color.TRANSPARENT)
-        val op = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        op.topMargin = dp(10)
-        root.addView(off, op)
-        off.setOnClickListener {
-            AppLockStore.setEmergencyOff(this)
-            AppLockStore.save(this, false, 0L, emptyList())
-            hideOverlay()
-            stopSelf()
-        }
-
+        // v0.31: 강제 해제 버튼 제거 — 남은 시간 + 돌아가기 버튼만 둔다.
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
