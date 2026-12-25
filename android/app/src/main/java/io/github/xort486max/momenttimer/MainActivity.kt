@@ -24,11 +24,12 @@ import org.json.JSONObject
 import java.net.URLDecoder
 
 /**
- * 모멘트타이머 Android 앱 (v0.33)
+ * 모멘트타이머 Android 앱 (v0.34)
  * - 저장소의 index.html·privacy.html 등을 assets/www 에 내장해 WebViewAssetLoader
  *   (https://appassets.androidplatform.net/assets/www/) 로 연다 → 웹 버전과 같은 출처·localStorage·서비스워커.
  * - 웹 앱에는 window.MomentAndroid 브리지만 더한다:
- *   checkPermissions / openUsageAccessSettings / openOverlaySettings / getLaunchableApps / updateLock / startOAuth
+ *   checkPermissions / openUsageAccessSettings / openOverlaySettings / getLaunchableApps / updateLock / startOAuth /
+ *   getLockedApps / setLockedApps (v0.34)
  * - v0.31: 앱을 처음 열었을 때 사용 정보 접근(PACKAGE_USAGE_STATS) 또는 다른 앱 위에 표시(SYSTEM_ALERT_WINDOW)
  *   권한이 꺼져 있으면 네이티브 AlertDialog 로 바로 안내하고 각 설정 화면으로 이동한다.
  *   설정 화면에서 돌아오면(onResume) 상태를 다시 확인하며, "나중에"를 누르면 이 실행 세션에서는 다시 띄우지 않는다.
@@ -40,6 +41,9 @@ import java.net.URLDecoder
  *   내장 WebView 에 넘겨 앱 안의 세션을 만든다. WebView 는 내장 assets/www 만 로드하며
  *   xort486-max.github.io/moment-timer 웹 사이트로는 절대 이동하지 않는다(인증 파라미터가 붙어 있으면 토큰만 추출).
  *   토큰은 로그·토스트·URL 히스토리에 남기지 않는다.
+ * - v0.34: '잠글 앱' 저장 버그 수정 — AppLockStore(SharedPreferences · commit())를 단일 진실 원천으로 두고
+ *   getLockedApps()/setLockedApps(csv, explicit) 브리지를 더했다. updateLock(active=false, 0, "") 는
+ *   더 이상 저장된 잠글 앱 목록을 지우지 않는다. 빈 목록은 explicit=true('모두 해제')일 때만 저장된다.
  * - getLaunchableApps 의 각 항목은 {pkg, label, category} — category 는 ApplicationInfo.category(API 26+) 정수값
  *   (0 게임·1 오디오·2 비디오·4 소셜, 정의 없음은 -1). JS가 이 값과 패키지명/앱 이름 키워드로 카테고리를 나눈다.
  * - 앱 잠금은 AppLockService(UsageStatsManager + SYSTEM_ALERT_WINDOW 오버레이)가 담당한다.
@@ -82,7 +86,7 @@ class MainActivity : Activity() {
         s.builtInZoomControls = false
         s.displayZoomControls = false
         s.mediaPlaybackRequiresUserGesture = true
-        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.33"
+        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.34"
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -482,11 +486,16 @@ class MainActivity : Activity() {
          * endsAtMs: 카운트다운 종료 시각(epoch ms), 자유 스톱워치는 0.
          * v0.31: 비상 해제 플래그를 없앴다 — 일시정지→false(즉시 해제), 재개→true(즉시 잠금).
          * v0.32: JS는 토글 없이 집중 타이머 시작·재개 때마다 active=true 를 보낸다(잠글 앱 0개·권한 없음이면 false).
+         * v0.34: active=false(blockedCsv="") 호출은 저장된 '잠글 앱' 목록을 절대 덮어쓰지 않는다.
+         *        active=true 이고 목록이 비어 있지 않으면 그 목록을 '잠글 앱' 저장값과도 맞춘다.
          */
         @JavascriptInterface
         fun updateLock(active: Boolean, endsAtMs: Long, blockedCsv: String) {
             val requested = blockedCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
             val blocked = AppLockStore.filterBlocked(activity, requested)
+            if (active && blocked.isNotEmpty() && AppLockStore.lockedApps(activity) != blocked) {
+                AppLockStore.saveLocked(activity, blocked, false)
+            }
             val canRun = active && blocked.isNotEmpty() &&
                 AppLockStore.hasUsagePermission(activity) &&
                 Settings.canDrawOverlays(activity)
@@ -497,6 +506,19 @@ class MainActivity : Activity() {
                 if (canRun) blocked else emptyList()
             )
             AppLockService.sync(activity, canRun)
+        }
+
+        /** v0.34: 기기에 저장된 잠글 앱 목록(JSON 배열 문자열) — 앱 로드·onResume·모달 열기 때 JS가 복원한다 */
+        @JavascriptInterface
+        fun getLockedApps(): String {
+            return JSONArray(AppLockStore.lockedApps(activity)).toString()
+        }
+
+        /** v0.34: 잠글 앱 목록 저장(쉼표로 구분한 패키지명). explicit=true 는 사용자가 '저장/모두 해제'를 직접 누른 경우뿐이다 */
+        @JavascriptInterface
+        fun setLockedApps(csv: String, explicit: Boolean): Boolean {
+            val list = csv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            return AppLockStore.saveLocked(activity, list, explicit)
         }
     }
 }
