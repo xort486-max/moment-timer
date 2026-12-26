@@ -86,7 +86,7 @@ class MainActivity : Activity() {
         s.builtInZoomControls = false
         s.displayZoomControls = false
         s.mediaPlaybackRequiresUserGesture = true
-        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.34"
+        s.userAgentString = s.userAgentString + " MomentTimerAndroid/0.35"
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {

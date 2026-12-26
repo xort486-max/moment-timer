@@ -331,6 +331,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   /* ── 직접 추가한 과목 (v0.7) ── */
   .subj .subjx{margin-left:1px;font-size:11px;font-weight:800;opacity:.55;padding:0 1px}
   .subj .subjx:hover{opacity:1}
+  /* v0.35: 과목별 기본 타이머 프리셋이 있는 과목 칩에 붙는 작은 시간 배지 */
+  .subj .subjtime{margin-left:1px;font-size:10px;font-weight:800;opacity:.6;letter-spacing:-.2px}
   .subj.addsubj{border-style:dashed;color:var(--dim2)}
   .subjadd{display:flex;gap:6px;margin-top:8px}
   .subjadd input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;
@@ -946,7 +948,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
   <footer>
     <b>모멘트타이머</b> · 공부가 끝난 순간, 스토리 한 장<br>
-    프로토타입 v0.34 — 잠글 앱 목록 기기 저장소(SharedPreferences) 단일 진실 원천·앱 재실행 후 복원·클라우드 병합 덮어쓰기 수정, 독립 앱 Google 로그인 복귀, 앱 잠금 자동 잠금<br>
+    프로토타입 v0.35 — 과목별 기본 타이머 프리셋(과목 칩을 누르면 그 과목의 기본 시간으로 자동 전환) · 과목별 목표·앱 잠금·독립 앱 Google 로그인·잠글 앱 영구 저장<br>
     <span class="visits" id="visits" aria-live="polite">방문자 —</span> · <button class="linkbtn2" id="privacyBtn" type="button">개인정보 안내</button> · <a href="privacy.html">개인정보처리방침</a> · <button class="linkbtn2" id="tutReopenBtn" type="button">사용법 다시 보기</button><br>
     문의 · <a href="mailto:xort486@gmail.com">xort486@gmail.com</a>
   </footer>
@@ -1237,13 +1239,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   <div class="dlg">
     <button class="dlgx" id="closeSubjGoal" type="button" aria-label="닫기">✕</button>
     <h2>🎯 과목별 목표</h2>
-    <p class="sub">과목마다 오늘 목표 시간을 따로 정할 수 있어요. 목표를 정한 과목은 <b>과목별 공부 시간</b> 막대에 진행률이 함께 보이고, 목표를 채우면 달성 표시가 떠요.</p>
+    <p class="sub">과목마다 오늘 목표 시간과 <b>기본 타이머 시간</b>을 따로 정할 수 있어요. 목표를 정한 과목은 <b>과목별 공부 시간</b> 막대에 진행률이 함께 보이고, 목표를 채우면 달성 표시가 떠요. 기본 타이머를 정한 과목은 <b>과목 칩을 누를 때</b> 그 시간으로 바로 맞춰져요.</p>
     <div class="sgsect">과목</div>
     <div class="sgsubjs" id="sgSubjects" role="group" aria-label="목표를 정할 과목"></div>
     <div class="sgsect" id="sgGoalFor">목표 시간</div>
     <div class="sgopts" id="sgGoals" role="group" aria-label="과목 목표 시간 선택"></div>
     <div class="authmsg" id="sgMsg" role="status" aria-live="polite"></div>
-    <p class="note">과목별 목표는 오늘 하루 기준이에요 · 다른 설정처럼 이 브라우저(로그인하면 클라우드)에만 저장돼요</p>
+    <div class="sgsect" id="sgPresetFor">기본 타이머</div>
+    <div class="sgopts" id="sgPresets" role="group" aria-label="과목 기본 타이머 시간 선택"></div>
+    <div class="authmsg" id="sgPresetMsg" role="status" aria-live="polite"></div>
+    <p class="note">과목별 목표는 오늘 하루 기준이에요 · 기본 타이머(25·50·90분)는 과목 칩을 누를 때 적용돼요 · 다른 설정처럼 이 브라우저(로그인하면 클라우드)에만 저장돼요</p>
   </div>
 </div>
 
@@ -2747,13 +2752,15 @@ function buildSubjGoalSubjects(){
   if(!row) return;
   row.innerHTML = '';
   const goals = subjectGoals();
+  const presets = subjectPresets();
   allSubjects().forEach((s) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'subj sgsubj' + (s.custom ? ' cusubj' : '');
     b.dataset.subject = s.key;
     b.setAttribute('aria-pressed', String(s.key === sgSelected));
-    b.setAttribute('aria-label', s.key + (goals[s.key] ? ' · 목표 ' + goalLabel(goals[s.key]) : ' · 목표 없음'));
+    const presetMin = presets[s.key] || 0;
+    b.setAttribute('aria-label', s.key + (goals[s.key] ? ' · 목표 ' + goalLabel(goals[s.key]) : ' · 목표 없음') + (presetMin ? ' · 기본 ' + presetMin + '분' : ''));
     b.innerHTML = '<i style="background:' + s.color + '"></i>' + escapeHtml(s.key) +
       (goals[s.key] ? '<span class="sgchip">' + goalLabel(goals[s.key]) + '</span>' : '');
     b.addEventListener('click', () => selectSubjGoalSubject(s.key));
@@ -2787,6 +2794,7 @@ function buildSubjGoalOptions(){
         : '아직 목표가 없어요 · 오늘 몇 분 채울지 골라보세요')
       : '';
   }
+  buildSubjGoalPresets();   // v0.35: 같은 모달에서 과목별 기본 타이머도 함께 고른다
 }
 function selectSubjGoalSubject(key){
   if(!allSubjects().some(x => x.key === key)) return false;
@@ -2805,6 +2813,105 @@ function openSubjGoalModal(subject){
   return sgSelected;
 }
 function closeSubjGoalModal(){ closeModalEl('subjGoalModal'); }
+
+/* ── 과목별 기본 타이머 프리셋 (v0.35) ──
+   - 과목마다 기본 집중 시간을 정해 두면 과목 칩을 누를 때 그 시간으로 타이머 모드를 맞춘다.
+   - settings.subjectPresets = { '수학': 50, ... }(분) · 25 → 25분 뽀모도로, 50 → 50분 집중, 그 밖 → 커스텀(그 분).
+   - 타이머가 도는 중·일시정지 중에는 모드를 바꾸지 않고 안내만 한다. */
+const SUBJ_PRESET_MAX = 180;
+const SUBJ_PRESET_OPTIONS = [25, 50, 90];
+function subjectPresets(db){
+  const s = (db || DB.load()).settings || {};
+  const raw = (s.subjectPresets && typeof s.subjectPresets === 'object' && !Array.isArray(s.subjectPresets)) ? s.subjectPresets : {};
+  const valid = allSubjects(db);
+  const out = {};
+  Object.keys(raw).forEach((k) => {
+    if(!valid.some(x => x.key === k)) return;
+    const n = Math.round(Number(raw[k]));
+    if(!isFinite(n) || n <= 0) return;
+    out[k] = Math.min(SUBJ_PRESET_MAX, n);
+  });
+  return out;
+}
+function subjectPresetLabel(min){
+  if(min === 25) return '25분 뽀모도로';
+  if(min === 50) return '50분 집중';
+  return min + '분';
+}
+function setSubjectPreset(subject, min){
+  const key = sanitizeSubjectName(subject);
+  if(!key || !allSubjects().some(x => x.key === key)) return null;
+  const n0 = Number(min);
+  const n = (!isFinite(n0) || n0 <= 0) ? 0 : Math.min(SUBJ_PRESET_MAX, Math.round(n0));
+  const presets = subjectPresets();
+  if(n > 0) presets[key] = n; else delete presets[key];
+  DB.patchSettings({ subjectPresets: presets });
+  buildSubjectButtons();
+  if($('subjGoalModal') && $('subjGoalModal').classList.contains('open')){ buildSubjGoalSubjects(); buildSubjGoalOptions(); }
+  toast(n > 0 ? '‘' + key + '’ 기본 타이머를 ' + subjectPresetLabel(n) + '으로 정했어요' : '‘' + key + '’ 기본 타이머를 해제했어요');
+  return n;
+}
+function applySubjectPreset(key){
+  const presets = subjectPresets();
+  const min = presets[key] || 0;
+  if(min <= 0) return false;                        // 프리셋이 없으면 지금 모드를 그대로 둔다
+  if(state.running || state.paused) return false;    // 도는 중·일시정지 중에는 건드리지 않는다
+  if(min === 25){ setMode('focus25'); return true; }
+  if(min === 50){ setMode('focus50'); return true; }
+  state.customMin = Math.min(SUBJ_PRESET_MAX, Math.max(1, min));
+  if($('customMin')) $('customMin').value = state.customMin;
+  DB.patchSettings({ customMin: state.customMin });
+  setMode('custom');
+  return true;
+}
+function selectSubject(key){
+  if(!allSubjects().some(x => x.key === key)) return false;
+  state.subject = key;
+  const row = $('subjectRow');
+  if(row && row.querySelectorAll) row.querySelectorAll('.subj').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.subject === key)));
+  DB.patchSettings({ subject: key });
+  const presets = subjectPresets();
+  const min = presets[key] || 0;
+  let applied = false;
+  if(min > 0){
+    if(state.running || state.paused){
+      toast('타이머가 도는 중이에요 · ‘' + key + '’ 기본 ' + subjectPresetLabel(min) + '은 멈춘 뒤에 맞춰져요');
+    }else{
+      applied = applySubjectPreset(key);
+      if(applied) toast('‘' + key + '’ 기본 타이머 ' + subjectPresetLabel(min) + '으로 맞췄어요');
+    }
+  }
+  renderClock();
+  return applied;
+}
+function buildSubjGoalPresets(){
+  const row = $('sgPresets');
+  if(!row) return;
+  row.innerHTML = '';
+  const presets = subjectPresets();
+  const cur = (sgSelected && presets[sgSelected]) ? presets[sgSelected] : 0;
+  const opts = SUBJ_PRESET_OPTIONS.map(m => ({ min: m, label: subjectPresetLabel(m) }));
+  opts.push({ min: 0, label: '없음' });
+  opts.forEach((o) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gchip';
+    b.dataset.preset = String(o.min);
+    b.textContent = o.label;
+    b.setAttribute('aria-pressed', String(o.min === cur));
+    b.addEventListener('click', () => setSubjectPreset(sgSelected, o.min));
+    row.appendChild(b);
+  });
+  const forEl = $('sgPresetFor');
+  if(forEl) forEl.textContent = sgSelected ? sgSelected + ' 기본 타이머' : '기본 타이머';
+  const msg = $('sgPresetMsg');
+  if(msg){
+    msg.textContent = sgSelected
+      ? (cur > 0 ? '‘' + sgSelected + '’ 칩을 누르면 ' + subjectPresetLabel(cur) + '으로 바로 맞춰져요'
+        : '기본 타이머를 정하면 과목 칩을 누를 때 그 시간으로 바뀌어요')
+      : '';
+  }
+}
 
 /* ── 시험 D-day (v0.15) ──
    - 시험 이름(최대 10자)과 시험 날짜를 정하면 오늘의 집중 패널과 인증 카드에
@@ -2945,6 +3052,8 @@ function removeCustomSubject(name){
   const patch = { customSubjects: list };
   const goals = subjectGoals();
   if(goals[name]){ delete goals[name]; patch.subjectGoals = goals; }
+  const presets = subjectPresets();
+  if(presets[name]){ delete presets[name]; patch.subjectPresets = presets; }
   if(state.subject === name){
     state.subject = SUBJECTS[0].key;
     patch.subject = state.subject;
@@ -4820,14 +4929,18 @@ function buildThemeButtons(){
 function buildSubjectButtons(){
   const row = $('subjectRow');
   row.innerHTML = '';
+  const presets = subjectPresets();
   allSubjects().forEach((s) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'subj' + (s.custom ? ' cusubj' : '');
     b.dataset.subject = s.key;
     b.setAttribute('aria-pressed', String(s.key === state.subject));
-    if(s.custom) b.setAttribute('aria-label', s.key + ' 과목 (× 를 누르면 삭제)');
+    const presetMin = presets[s.key] || 0;
+    if(s.custom) b.setAttribute('aria-label', s.key + ' 과목' + (presetMin ? ' · 기본 ' + presetMin + '분' : '') + ' (× 를 누르면 삭제)');
+    else if(presetMin) b.setAttribute('aria-label', s.key + ' 과목 · 기본 ' + presetMin + '분');
     b.innerHTML = '<i style="color:' + s.color + '"></i>' + escapeHtml(s.key) +
+      (presetMin ? '<span class="subjtime">' + presetMin + '분</span>' : '') +
       (s.custom ? '<span class="subjx" title="과목 삭제">×</span>' : '');
     b.addEventListener('click', (e) => {
       const t = e && e.target;
@@ -4836,10 +4949,7 @@ function buildSubjectButtons(){
         toast('‘' + s.key + '’ 과목을 지웠어요');
         return;
       }
-      state.subject = s.key;
-      row.querySelectorAll('.subj').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.subject === s.key)));
-      DB.patchSettings({ subject: s.key });
-      renderClock();
+      selectSubject(s.key);   // v0.35: 과목을 누르면 그 과목의 기본 타이머 프리셋을 함께 적용한다
     });
     row.appendChild(b);
   });
