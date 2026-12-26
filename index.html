@@ -2833,10 +2833,12 @@ function subjectPresets(db){
   });
   return out;
 }
-function subjectPresetLabel(min){
-  if(min === 25) return '25분 뽀모도로';
-  if(min === 50) return '50분 집중';
-  return min + '분';
+function subjectPresetLabel(min, withParticle){
+  const lab = min === 25 ? '25분 뽀모도로' : (min === 50 ? '50분 집중' : min + '분');
+  if(!withParticle) return lab;
+  const code = lab.charCodeAt(lab.length - 1);
+  const hasFinal = code >= 0xAC00 && code <= 0xD7A3 && ((code - 0xAC00) % 28) !== 0;
+  return lab + (hasFinal ? '으로' : '로');
 }
 function setSubjectPreset(subject, min){
   const key = sanitizeSubjectName(subject);
@@ -2848,7 +2850,7 @@ function setSubjectPreset(subject, min){
   DB.patchSettings({ subjectPresets: presets });
   buildSubjectButtons();
   if($('subjGoalModal') && $('subjGoalModal').classList.contains('open')){ buildSubjGoalSubjects(); buildSubjGoalOptions(); }
-  toast(n > 0 ? '‘' + key + '’ 기본 타이머를 ' + subjectPresetLabel(n) + '으로 정했어요' : '‘' + key + '’ 기본 타이머를 해제했어요');
+  toast(n > 0 ? '‘' + key + '’ 기본 타이머를 ' + subjectPresetLabel(n, true) + ' 정했어요' : '‘' + key + '’ 기본 타이머를 해제했어요');
   return n;
 }
 function applySubjectPreset(key){
@@ -2875,10 +2877,10 @@ function selectSubject(key){
   let applied = false;
   if(min > 0){
     if(state.running || state.paused){
-      toast('타이머가 도는 중이에요 · ‘' + key + '’ 기본 ' + subjectPresetLabel(min) + '은 멈춘 뒤에 맞춰져요');
+      toast('타이머가 도는 중이에요 · 멈추면 ‘' + key + '’ 기본 ' + subjectPresetLabel(min, true) + ' 바뀌어요');
     }else{
       applied = applySubjectPreset(key);
-      if(applied) toast('‘' + key + '’ 기본 타이머 ' + subjectPresetLabel(min) + '으로 맞췄어요');
+      if(applied) toast('‘' + key + '’ 기본 타이머 ' + subjectPresetLabel(min, true) + ' 맞췄어요');
     }
   }
   renderClock();
@@ -2907,7 +2909,7 @@ function buildSubjGoalPresets(){
   const msg = $('sgPresetMsg');
   if(msg){
     msg.textContent = sgSelected
-      ? (cur > 0 ? '‘' + sgSelected + '’ 칩을 누르면 ' + subjectPresetLabel(cur) + '으로 바로 맞춰져요'
+      ? (cur > 0 ? '‘' + sgSelected + '’ 칩을 누르면 ' + subjectPresetLabel(cur, true) + ' 바로 맞춰져요'
         : '기본 타이머를 정하면 과목 칩을 누를 때 그 시간으로 바뀌어요')
       : '';
   }
